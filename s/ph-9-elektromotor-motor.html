@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="../manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wie funktioniert ein Elektromotor?</title>
+
+<style>
+:root{
+  --bg:#0d1210; --surface:#151c19; --surface-2:#1d2622; --line:#2c3833;
+  --text:#eef3f0; --muted:#a3b3ab;
+  --accent:#3ddc84; --accent-ink:#04200f; --accent-soft:rgba(61,220,132,.16);
+  --c1:#facc15; --c2:#fb7185; --c3:#60a5fa; --c4:#c084fc; --ref:#7d8b84;
+  --north:#ef4444; --south:#3b82f6; --copper:#c47a35; --field:#cfd8d3;
+  --radius:14px; --gap:16px; --tap:48px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:18px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px;padding:8px var(--gap);border-bottom:1px solid var(--line);min-height:64px}
+.top h1{font-size:clamp(20px,2.4vw,28px);margin:0;font-weight:750;letter-spacing:-.01em}
+.top .sub{color:var(--muted);font-size:15px}
+.top .tag{margin-left:auto;font-size:14px;font-weight:650;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.top .btn{font-size:16px}
+.back{display:none;text-decoration:none;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:650;min-height:44px;align-items:center}
+.back.on{display:inline-flex}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:var(--gap);padding:var(--gap);height:calc(100vh - 65px);height:calc(100dvh - 65px)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.stage{position:relative;overflow:hidden;min-height:300px;display:flex;flex-direction:column}
+.svgwrap{position:relative;flex:1;min-height:0}
+#model{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.banner{min-height:30px;padding:2px 14px;text-align:center;font-weight:700;font-size:clamp(16px,1.5vw,22px);color:var(--c1)}
+.panel{overflow:auto;padding:var(--gap);display:flex;flex-direction:column;gap:14px}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;height:auto}
+  .svgwrap{flex:none}
+  #model{position:static;height:auto}
+  .panel{overflow:visible}
+}
+@media (max-width:600px){
+  .top{flex-wrap:wrap;gap:8px 12px;padding:10px 12px}.top .sub{display:none}
+  .top .tag{font-size:13px;padding:3px 10px}.back{padding:6px 10px;font-size:15px}
+  .layout{padding:10px;gap:10px}
+  .chip{font-size:14px;padding:0 10px;gap:6px}
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
+.btn{min-height:var(--tap);min-width:var(--tap);padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(13,18,16,.85);font-size:15px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:8px;opacity:.55}
+.chip[aria-pressed="true"]{opacity:1;border-color:currentColor}
+.dot{width:12px;height:12px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface-2);padding:5px;border-radius:12px}
+.tab{min-height:var(--tap);border:0;border-radius:9px;background:transparent;font-weight:700;font-size:16px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.param,.ctl{border-top:1px solid var(--line);padding-top:12px}
+.prow{display:flex;align-items:center;gap:8px}
+.pname{font-family:var(--mono);font-size:28px;font-weight:800;color:var(--accent);min-width:28px}
+.pval{font-family:var(--mono);font-size:26px;font-weight:750;min-width:84px;text-align:right;margin-right:auto}
+.pbtn{width:var(--tap);height:var(--tap);border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-size:24px;font-weight:700;cursor:pointer}
+.pbtn.play[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.phint{color:var(--muted);font-size:16px;margin-top:4px;min-height:22px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:4px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--accent);border:4px solid var(--bg);margin-top:-13px;box-shadow:0 0 0 2px var(--accent)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
+.results{display:grid;gap:8px}
+.res{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;background:var(--surface-2);border-radius:12px;padding:8px 12px;border-left:5px solid currentColor}
+.res .lbl{color:var(--muted);font-size:15px;grid-column:2}
+.res .val{grid-column:2;color:var(--text);font-size:20px;font-weight:750}
+.res .dot{grid-row:1/3;align-self:center}
+.foot{display:flex;gap:10px;flex-wrap:wrap}
+.foot .btn{flex:1}
+
+/* Steuerung */
+.clabel{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;margin-bottom:6px}
+.clabel .v{color:var(--accent);font-weight:750}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:17px;color:var(--muted);cursor:pointer;padding:0 6px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* Infofeld */
+.info{background:var(--surface-2);border-radius:12px;padding:12px 14px;border-left:5px solid var(--accent)}
+.info h2{margin:0;font-size:22px;line-height:1.25}
+.info h2 small{display:block;color:var(--accent);font-size:17px;font-weight:700}
+.ihead{display:flex;gap:10px;align-items:flex-start}
+.ihead h2{flex:1}
+.info .iq{margin:10px 0 2px;color:var(--accent);font-weight:750;font-size:16px}
+.info p{margin:0}
+.info b{color:var(--c1)}
+.info .inote{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--c1);font-weight:650}
+.tournav{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tournav span{flex:1;text-align:center;color:var(--muted);font-weight:700}
+
+/* Modell (SVG) */
+#model text{font-family:var(--font)}
+.part{cursor:pointer;transition:opacity .2s}
+.ovl,#labels text{transition:opacity .2s}
+#model.hassel .part:not(.on), #model.hassel .ovl, #model.hassel #labels text:not(.on){opacity:.28}
+.lbl{font-size:24px;font-weight:750;fill:var(--text);paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.poletxt{font-size:92px;font-weight:850;fill:#fff;text-anchor:middle;pointer-events:none}
+.magtxt{font-size:26px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}
+.coilbody{fill:#26302c;stroke:#56645d;stroke-width:3}
+.wind{stroke:var(--copper);stroke-linecap:round}
+.cap{stroke:#0d1210;stroke-width:2}
+.shaft{fill:#9aa6a0;stroke:#5d6a64;stroke-width:2}
+.shaftcap{fill:#cfd8d3;stroke:#5d6a64;stroke-width:2}
+.half1{fill:#e0a060;stroke:#6b4421;stroke-width:2}
+.half2{fill:#b06a2c;stroke:#6b4421;stroke-width:2}
+.sring{fill:none;stroke:#d08a48;stroke-width:12}
+.brush{fill:#3f4744;stroke:#8f9b95;stroke-width:2}
+.holder{fill:#7b8781;stroke:#4b5552;stroke-width:2}
+.wire{fill:none;stroke:#8f9b95;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+.hit{fill:none;stroke:#000;stroke-opacity:0;stroke-width:34}
+.battbody{fill:#2b3530;stroke:#a3b3ab;stroke-width:3}
+.batttxt{font-size:22px;font-weight:750;fill:var(--text);text-anchor:middle;pointer-events:none}
+.battpol{font-size:40px;font-weight:850;fill:var(--text);text-anchor:middle;pointer-events:none}
+.fieldline{fill:none;stroke:var(--field);stroke-width:3;stroke-dasharray:10 9;opacity:.85}
+.fieldarr{fill:var(--field);opacity:.9}
+.carr{fill:var(--c1);stroke:#0d1210;stroke-width:1.5}
+.polelbl{font-size:30px;font-weight:850;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0d1210;stroke-width:5px;pointer-events:none}
+.fline{stroke:var(--c4);stroke-width:8;stroke-linecap:round}
+.fhead{fill:var(--c4)}
+.ftxt{font-size:20px;font-weight:750;fill:var(--c4);text-anchor:middle;paint-order:stroke;stroke:#0d1210;stroke-width:5px;pointer-events:none}
+
+/* Unterer Bereich */
+.more{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:var(--gap);padding:0 var(--gap) var(--gap)}
+@media (max-width:900px){.more{grid-template-columns:1fr;padding:0 10px 10px;gap:10px}}
+.more .card{padding:var(--gap)}
+.more h2{margin:0 0 12px;font-size:clamp(20px,2vw,26px)}
+.echain{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr 64px 1fr;grid-template-areas:"b a1 e a2 m a3 k" ". . . . h . ." ". . . . w . .";align-items:center;gap:6px 0}
+.ebox{min-height:84px;border-radius:12px;border:2px solid var(--line);background:var(--surface-2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 6px;font-size:18px;line-height:1.2;gap:2px}
+.ebox b{font-size:19px}
+.ebox span{color:var(--muted);font-size:15px}
+.ebox.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ebox.small{min-height:64px;opacity:.95}
+.earr{width:64px;height:64px;justify-self:center}
+.earr svg{width:100%;height:100%;display:block;overflow:visible}
+.earr.side svg{transform:rotate(90deg)}
+.etrack{stroke:var(--line);stroke-linecap:round}
+.eflow{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:0 13}
+.ehead{fill:var(--accent)}
+.earr.off .eflow{display:none}.earr.off .ehead{fill:var(--line)}
+.emotto{margin:14px 0 8px;font-size:clamp(18px,1.8vw,24px);font-weight:750;color:var(--accent)}
+.etext{background:var(--surface-2);border-radius:12px;padding:10px 12px;min-height:52px}
+.etext b{color:var(--c1)}
+@media (max-width:700px){
+  .echain{grid-template-columns:1fr 64px .8fr;grid-template-areas:"b . ." "a1 . ." "e . ." "a2 . ." "m h w" "a3 . ." "k . .";gap:0 6px}
+  .earr.main svg{transform:rotate(90deg)}
+  .earr.side svg{transform:none}
+  .earr.main{justify-self:center}
+}
+.uses{display:grid;gap:8px}
+.use{display:grid;grid-template-columns:44px 1fr;gap:2px 10px;align-items:center;background:var(--surface-2);border-radius:12px;padding:8px 12px}
+.use .ic{font-size:30px;grid-row:1/3;text-align:center}
+.use b{font-size:18px}
+.use span{color:var(--muted);font-size:16px}
+
+</style>
+
+</head>
+<body>
+<noscript><div style="position:relative;z-index:200;margin:0;padding:20px;background:#fff7d6;color:#1a1400;font:20px/1.5 system-ui,sans-serif;border-bottom:4px solid #b58900"><b>Diese Seite braucht JavaScript.</b> Du siehst gerade nur eine Vorschau. Öffne die Datei in einem Browser (Chrome, Safari, Firefox). iPhone/iPad: Falls das nicht geht, frag nach dem Link.</div></noscript>
+<header class="top">
+  <div><h1>Wie funktioniert ein Elektromotor?</h1><div class="sub">Tippe auf die Bauteile. Probiere die Regler aus.</div></div>
+  <span class="tag">Physik · Kl. 8–10</span>
+  
+  <button class="btn" id="fsBtn" aria-label="Vollbild">⛶ Vollbild</button>
+</header>
+
+<main class="layout">
+  <section class="card stage" id="stage">
+    <div class="svgwrap">
+      <svg id="model" viewBox="0 0 1100 740" role="img" aria-label="Modell eines Gleichstrom-Elektromotors mit anklickbaren Bauteilen">
+        <defs>
+          <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1100" height="740">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="d"/>
+            <feGaussianBlur in="d" stdDeviation="5" result="b"/>
+            <feFlood flood-color="#3ddc84" flood-opacity="1"/>
+            <feComposite in2="b" operator="in" result="g"/>
+            <feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect id="bg" x="0" y="0" width="1100" height="740" fill="transparent"/>
+
+        <g class="part" data-part="magnet" id="pMagnet">
+          <path id="magL" d="M120,30 H550 V80 H427 V150 A165,165 0 0,0 437,380 H120 Z" stroke="#0d1210" stroke-width="2"/>
+          <path id="magR" d="M550,30 H980 V380 H663 A165,165 0 0,0 673,150 V80 H550 Z" stroke="#0d1210" stroke-width="2"/>
+          <text id="magLtxt" class="poletxt" x="265" y="300">N</text>
+          <text id="magRtxt" class="poletxt" x="835" y="300">S</text>
+          <text class="magtxt" x="550" y="65">Dauermagnet (Stator)</text>
+        </g>
+
+        <g id="field" class="ovl" pointer-events="none"></g>
+
+        <g class="part" data-part="spule" id="pSpule">
+          <g id="rotor">
+            <rect class="coilbody" x="-140" y="-34" width="280" height="68" rx="8"/>
+            <g id="wind"></g>
+            <rect id="capA" class="cap" x="104" y="-34" width="36" height="68" rx="6"/>
+            <rect id="capB" class="cap" x="-140" y="-34" width="36" height="68" rx="6"/>
+            <g id="warr" pointer-events="none"></g>
+          </g>
+        </g>
+
+        <g class="part" data-part="achse" id="pAchse">
+          <rect id="shaftHit" x="520" y="260" width="60" height="270" fill="transparent"/>
+          <rect id="shaft" class="shaft" x="542" y="260" width="16" height="270" rx="5"/>
+          <circle class="shaftcap" cx="550" cy="260" r="13"/>
+        </g>
+
+        <g class="part" data-part="kommutator" id="pKomm">
+          <g id="comm">
+            <circle r="48" fill="transparent"/>
+            <path id="half1" class="half1"/>
+            <path id="half2" class="half2"/>
+            <circle class="shaftcap" r="11"/>
+          </g>
+          <circle id="commFlash" cx="550" cy="500" r="50" fill="none" stroke="#3ddc84" stroke-width="5" opacity="0" pointer-events="none"/>
+          <g id="slip" style="display:none">
+            <g id="ring1" transform="translate(550 478)">
+              <circle r="38" fill="transparent"/><circle class="sring" r="24"/>
+              <g class="rmark"><circle cx="24" cy="0" r="4.5" fill="#3a2410"/></g>
+            </g>
+            <g id="ring2" transform="translate(550 540)">
+              <circle r="38" fill="transparent"/><circle class="sring" r="24"/>
+              <g class="rmark"><circle cx="24" cy="0" r="4.5" fill="#3a2410"/></g>
+            </g>
+          </g>
+        </g>
+
+        <g class="part" data-part="buersten" id="pBuersten">
+          <g id="brR"></g><g id="brL"></g>
+        </g>
+
+        <g class="part" data-part="kabel" id="pKabel">
+          <path id="wireR" class="wire"/><path id="wireL" class="wire"/>
+          <path id="wireRhit" class="hit"/><path id="wireLhit" class="hit"/>
+        </g>
+
+        <g class="part" data-part="batterie" id="pBatt">
+          <rect class="battbody" x="400" y="650" width="300" height="62" rx="10"/>
+          <text id="battL" class="battpol" x="430" y="695">−</text>
+          <text id="battR" class="battpol" x="670" y="695">+</text>
+          <text id="battTxt" class="batttxt" x="550" y="690">Batterie</text>
+        </g>
+
+        <g id="ovl" class="ovl" pointer-events="none">
+          <g id="wireArrows"></g>
+          <g id="forces"></g>
+          <g id="poles">
+            <text id="polA" class="polelbl" dy="0.35em"></text>
+            <text id="polB" class="polelbl" dy="0.35em"></text>
+          </g>
+        </g>
+
+        <g id="labels" pointer-events="none">
+          <text class="lbl" data-for="spule" x="550" y="106" text-anchor="middle">Spule (Rotor)</text>
+          <text class="lbl" data-for="achse" x="578" y="440">Achse</text>
+          <text class="lbl" id="lblKomm" data-for="kommutator" x="550" y="582" text-anchor="middle">Kommutator</text>
+          <text class="lbl" id="lblBrL" data-for="buersten" x="470" y="538" text-anchor="middle">Bürste</text>
+          <text class="lbl" id="lblBrR" data-for="buersten" x="630" y="538" text-anchor="middle">Bürste</text>
+          <text class="lbl" data-for="kabel" x="284" y="612" text-anchor="end">Kabel</text>
+          <text class="lbl" data-for="kabel" x="816" y="612">Kabel</text>
+        </g>
+      </svg>
+    </div>
+    <div class="banner" id="banner" aria-live="polite"></div>
+    <div class="chips" id="chips">
+      <button class="chip" data-show="field" aria-pressed="true" style="color:var(--field)"><span class="dot"></span>Feldlinien</button>
+      <button class="chip" data-show="current" aria-pressed="true" style="color:var(--c1)"><span class="dot"></span><span id="chipCurTxt">Stromrichtung</span></button>
+      <button class="chip" data-show="poles" aria-pressed="true" style="color:var(--north)"><span class="dot" style="background:linear-gradient(90deg,var(--north) 50%,var(--south) 50%)"></span>Pole der Spule</button>
+      <button class="chip" data-show="force" aria-pressed="false" style="color:var(--c4)"><span class="dot"></span>Kraftpfeile</button>
+    </div>
+  </section>
+
+  <aside class="card panel" id="panel">
+    <div class="info" id="info"></div>
+
+    <div class="results" id="status">
+      <div class="res" style="color:var(--accent)"><span class="dot"></span><span class="lbl">Drehrichtung</span><span class="val" id="stDir">–</span></div>
+      <div class="res" style="color:var(--c3)"><span class="dot"></span><span class="lbl">Drehzahl im Modell</span><span class="val" id="stRps">–</span></div>
+      <div class="res" style="color:var(--c1)"><span class="dot"></span><span class="lbl">Umpolen durch den Stromwender</span><span class="val" id="stFlip">–</span></div>
+    </div>
+
+    <div class="foot">
+      <button class="btn primary" id="pauseBtn">⏸ Pause</button>
+      <button class="btn" id="stepBtn" aria-label="Eine Achtelumdrehung weiter">Schritt ⅛</button>
+    </div>
+
+    <div class="param">
+      <div class="clabel">Spannung</div>
+      <div class="prow"><span class="pname">U</span><span class="pval" id="vU">6 V</span>
+        <button class="pbtn" id="uMinus" aria-label="Spannung verkleinern">−</button>
+        <button class="pbtn" id="uPlus" aria-label="Spannung vergrößern">+</button>
+        <button class="pbtn play" id="uPlay" aria-pressed="false" aria-label="Spannung automatisch verändern">▶</button></div>
+      <input type="range" id="uRange" min="0" max="12" step="0.5" value="6" aria-label="Spannung in Volt">
+      <div class="phint" id="hU"></div>
+    </div>
+
+    <div class="ctl">
+      <div class="clabel">Batterie <span class="v" id="vP"></span></div>
+      <div class="seg" data-key="p"><button data-val="1">normal</button><button data-val="-1">umgepolt</button></div>
+      <div class="phint" id="hP"></div>
+    </div>
+    <div class="ctl">
+      <div class="clabel">Magnet <span class="v" id="vBx"></span></div>
+      <div class="seg" data-key="bx"><button data-val="1">normal</button><button data-val="-1">umgedreht</button></div>
+      <div class="phint" id="hBx"></div>
+      <div class="phint" id="hDir" style="color:var(--c1)"></div>
+    </div>
+    <div class="ctl">
+      <div class="clabel">Windungszahl <span class="v" id="vN"></span></div>
+      <div class="seg" data-key="N"><button data-val="1">1</button><button data-val="10">10</button><button data-val="50">50</button></div>
+      <div class="phint" id="hN"></div>
+    </div>
+    <div class="ctl">
+      <div class="clabel">Kommutator (Stromwender) <span class="v" id="vComm"></span></div>
+      <div class="seg" data-key="comm"><button data-val="1">an</button><button data-val="0">aus</button></div>
+      <div class="phint" id="hComm"></div>
+    </div>
+    <div class="ctl">
+      <div class="clabel">Geschwindigkeit der Darstellung <span class="v" id="vSlow"></span></div>
+      <div class="seg" data-key="slow"><button data-val="0">normal</button><button data-val="1">Zeitlupe</button></div>
+      <div class="phint" id="hSlow"></div>
+    </div>
+    
+    <div class="foot"><button class="btn" id="reset">↺ Zurücksetzen</button></div>
+  </aside>
+</main>
+
+<section class="more">
+  <div class="card">
+    <h2>Energie wird umgewandelt</h2>
+    <div class="echain" id="echain">
+      <button class="ebox" data-e="chem" style="grid-area:b">🔋<b>Batterie</b><span>chemische Energie</span></button>
+      <div class="earr main" style="grid-area:a1"><svg viewBox="0 0 80 40"><line class="etrack" x1="6" y1="20" x2="60" y2="20"/><line class="eflow" x1="6" y1="20" x2="60" y2="20"/><path class="ehead" d="M58,8 L78,20 L58,32 Z"/></svg></div>
+      <button class="ebox" data-e="elek" style="grid-area:e">⚡<b>Kabel</b><span>elektrische Energie</span></button>
+      <div class="earr main" style="grid-area:a2"><svg viewBox="0 0 80 40"><line class="etrack" x1="6" y1="20" x2="60" y2="20"/><line class="eflow" x1="6" y1="20" x2="60" y2="20"/><path class="ehead" d="M58,8 L78,20 L58,32 Z"/></svg></div>
+      <button class="ebox" data-e="motor" style="grid-area:m">⚙️<b>Motor</b><span>wandelt um</span></button>
+      <div class="earr main" style="grid-area:a3"><svg viewBox="0 0 80 40"><line class="etrack" x1="6" y1="20" x2="60" y2="20"/><line class="eflow" x1="6" y1="20" x2="60" y2="20"/><path class="ehead" d="M58,8 L78,20 L58,32 Z"/></svg></div>
+      <button class="ebox" data-e="beweg" style="grid-area:k">🌀<b>Bewegung</b><span>Bewegungsenergie</span></button>
+      <div class="earr side heat" style="grid-area:h"><svg viewBox="0 0 80 40"><line class="etrack" x1="10" y1="20" x2="58" y2="20"/><line class="eflow" x1="10" y1="20" x2="58" y2="20"/><path class="ehead" d="M56,12 L72,20 L56,28 Z"/></svg></div>
+      <button class="ebox small" data-e="waerme" style="grid-area:w">🌡️<b>Wärme</b><span>Verlust</span></button>
+    </div>
+    <p class="emotto">Energie geht nicht verloren. Sie wird umgewandelt.</p>
+    <div class="etext" id="etext">Tippe auf ein Kästchen.</div>
+  </div>
+  <div class="card">
+    <h2>Wo gibt es Elektromotoren?</h2>
+    <div class="uses">
+      <div class="use"><span class="ic">🌀</span><b>Ventilator</b><span>Der Motor dreht die Flügel.</span></div>
+      <div class="use"><span class="ic">🔧</span><b>Akkuschrauber</b><span>Der Motor dreht die Schraube ins Holz.</span></div>
+      <div class="use"><span class="ic">🛴</span><b>E-Scooter</b><span>Ein Motor im Rad treibt den Roller an.</span></div>
+      <div class="use"><span class="ic">📳</span><b>Handy-Vibration</b><span>Ein winziger Motor dreht ein Gewicht. Das Handy wackelt.</span></div>
+      <div class="use"><span class="ic">🚗</span><b>Spielzeugauto</b><span>Ein kleiner Motor dreht die Räder.</span></div>
+    </div>
+  </div>
+</section>
+
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const NS = "http://www.w3.org/2000/svg";
+const TAU = Math.PI * 2, GAP = 0.22, DAMP = 0.6, SMAX = 7.1;
+const C = {x:550, y:260}, CM = {x:550, y:500}, R1 = {x:550, y:478}, R2 = {x:550, y:540};
+const NF = {1:0.35, 10:0.7, 50:1};
+const COL = {north:"#ef4444", south:"#3b82f6", neutral:"#3a4440"};
+
+/** deutsch: Komma, echtes Minus */
+function fmt(n, d = 2){ if(!isFinite(n)) return "–"; const f = Math.pow(10,d); let r = Math.round(n*f)/f; if(Math.abs(r) < 1e-9) r = 0; return String(r).replace(".", ",").replace("-", "−"); }
+const md = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+function S(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+const pt = (c, r, a) => [c.x + r*Math.cos(a), c.y - r*Math.sin(a)];
+const deg = a => -a * 180 / Math.PI;
+
+/* ===== Texte (einfache Sprache) ===== */
+const PARTS = [
+  {id:"magnet", fach:"Stator", wort:"Dauermagnet",
+   was:["Ein **Dauermagnet** ist immer magnetisch.", "**Stator** heißt: Dieses Teil steht still."],
+   wozu:["Seine Enden heißen **Pole**: Nordpol (rot) und Südpol (blau).", "Er zieht die Pole der Spule an oder stößt sie ab."],
+   alltag:"Ein Magnet hält Zettel am Kühlschrank fest."},
+  {id:"spule", fach:"Rotor", wort:"Spule / Anker",
+   was:["Die **Spule** ist ein aufgewickelter Draht.", "**Rotor** heißt: Dieses Teil dreht sich."],
+   wozu:["Mit Strom wird die Spule zum **Elektromagneten**.", "Das heißt: Sie ist nur mit Strom ein Magnet."],
+   alltag:"Ein Kran auf dem Schrottplatz hebt Autos mit einem Elektromagneten."},
+  {id:"achse", fach:"Welle", wort:"Achse",
+   was:["Die **Achse** ist ein Stab in der Mitte.", "Das Fachwort dafür ist **Welle**."],
+   wozu:["Spule und Stromwender sitzen fest auf der Achse.", "Die Achse gibt die Drehung nach außen weiter."],
+   alltag:"Beim Ventilator dreht die Achse die Flügel."},
+  {id:"kommutator", fach:"Kommutator", wort:"Stromwender",
+   was:["Der **Kommutator** besteht aus zwei halben Ringen.", "Dazwischen ist ein kleiner **Spalt** (eine Lücke)."],
+   wozu:["Er dreht sich mit und **polt um**: Der Strom fließt dann andersherum.", "Das passiert bei jeder halben Drehung."],
+   alltag:"In vielen Spielzeugautos steckt ein Motor mit Stromwender.",
+   off:"Gerade ausgeschaltet: Du siehst zwei **Schleifringe**. Sie polen nicht um."},
+  {id:"buersten", fach:"Schleifkontakte", wort:"Bürsten",
+   was:["Die **Bürsten** sind kleine Klötze aus Kohle.", "Sie stehen fest und **schleifen** (reiben) am Stromwender."],
+   wozu:["Über die Bürsten kommt der Strom in die Spule.", "Beim Umpolen berühren sie kurz den Spalt."],
+   alltag:"In Bohrmaschinen sieht man manchmal kleine Funken an den Bürsten."},
+  {id:"batterie", fach:"Spannungsquelle", wort:"Batterie",
+   was:["Die **Batterie** ist eine **Spannungsquelle**.", "Das heißt: Sie treibt den Strom im Kreis an."],
+   wozu:["Sie hat einen Pluspol (+) und einen Minuspol (−).", "Mehr **Spannung** (in Volt) heißt: Der Motor dreht schneller."],
+   alltag:"Ein Handy-Akku ist auch eine Spannungsquelle."},
+  {id:"kabel", fach:"Leitung", wort:"Kabel",
+   was:["Ein **Kabel** ist ein Kupferdraht mit Plastik außen.", "Kupfer **leitet** den Strom gut: Er kann gut hindurchfließen."],
+   wozu:["Die Kabel verbinden Batterie und Bürsten.", "So entsteht ein geschlossener **Stromkreis**: ein Kreis ohne Lücke."],
+   alltag:"Das Ladekabel bringt den Strom zum Handy."}
+];
+const ENERGY = {
+  chem:  {name:"Batterie: chemische Energie", text:["In der Batterie steckt **chemische Energie**.", "Das ist Energie in Stoffen.", "Die Batterie macht daraus elektrische Energie."]},
+  elek:  {name:"Kabel: elektrische Energie", text:["Der Strom bringt **elektrische Energie** zum Motor.", "Sie fließt durch die Kabel."]},
+  motor: {name:"Motor: Energiewandler", text:["Der Motor ist ein **Energiewandler**.", "Er macht aus elektrischer Energie Bewegung."]},
+  beweg: {name:"Bewegungsenergie", text:["Die Spule dreht sich.", "Sie hat jetzt **Bewegungsenergie**.", "Mehr Spannung heißt: mehr Bewegungsenergie."]},
+  waerme:{name:"Wärme (Verlust)", text:["Ein Teil der Energie wird zu **Wärme**.", "Der Motor wird warm.", "Diese Wärme können wir nicht nutzen.", "Darum heißt sie **Verlust**."]}
+};
+
+/* ===== Zustand ===== */
+const DEF = {U:6, p:1, bx:1, N:10, comm:true, slow:false, show:{field:true, current:true, poles:true, force:false}};
+const state = JSON.parse(JSON.stringify(DEF));
+const sim = {th:Math.PI/2, om:0, s:0, paused:false, lastHalf:0, flips:0, flashT:-1e9, rps:0, stuckT:0, step:null, dirOm:0};
+let arrowFlip = 1;          // 1 = Pfeile wie gezeichnet
+let sel = null, tourIdx = null;
+
+const svg = $("#model");
+const els = {
+  rotor:$("#rotor"), wind:$("#wind"), warr:$("#warr"), capA:$("#capA"), capB:$("#capB"),
+  comm:$("#comm"), slip:$("#slip"), flash:$("#commFlash"), field:$("#field"),
+  wireArrows:$("#wireArrows"), forces:$("#forces"), polA:$("#polA"), polB:$("#polB")
+};
+
+/* ===== Elektrik / Mechanik ===== */
+function halfOf(th){ // welche Kommutatorhälfte berührt die rechte Bürste? +1 / −1 / 0 (Spalt)
+  const psi = ((-th) % TAU + TAU) % TAU;
+  if(psi > GAP && psi < Math.PI - GAP) return 1;
+  if(psi > Math.PI + GAP && psi < TAU - GAP) return -1;
+  return 0;
+}
+function qOf(th){ // Pol-Vorzeichen der Spule: +1 → Ende A ist Nordpol
+  if(state.U <= 0) return 0;
+  if(!state.comm) return state.p;
+  return state.p * halfOf(th);
+}
+const torqueOf = th => -qOf(th) * state.bx * Math.sin(th);
+
+function trackHalf(now){
+  if(!state.comm) return;
+  const h = halfOf(sim.th);
+  if(h !== 0){ if(sim.lastHalf !== 0 && h !== sim.lastHalf){ sim.flips++; sim.flashT = now; } sim.lastHalf = h; }
+}
+function physics(dt, now){
+  const f = state.comm ? (state.U/12) * NF[state.N] : Math.sqrt(state.U/12 * NF[state.N]);
+  sim.s += (SMAX*f - sim.s) * (1 - Math.exp(-dt/0.6));
+  if(sim.step){
+    const k = Math.min(1, (now - sim.step.t0) / sim.step.dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+    sim.th = sim.step.from + (sim.step.to - sim.step.from) * e;
+    trackHalf(now);
+    if(k >= 1){ sim.step = null; sim.om = 0; }
+    return;
+  }
+  if(sim.paused) return;
+  if(state.U <= 0) sim.om *= Math.exp(-dt*2);
+  const total = dt * sim.s * (state.slow ? 0.25 : 1);
+  const n = Math.max(1, Math.ceil(total / 0.01)), h = total / n;
+  for(let i = 0; i < n; i++){
+    const tau = torqueOf(sim.th);
+    sim.om += (tau - DAMP*sim.om) * h;
+    sim.th += sim.om * h;
+    trackHalf(now);
+  }
+  sim.th = ((sim.th % TAU) + TAU) % TAU;
+  const real = Math.abs(sim.om) * sim.s / TAU;
+  sim.rps += (real - sim.rps) * (1 - Math.exp(-dt/0.4));
+  sim.dirOm += (sim.om*sim.s - sim.dirOm) * (1 - Math.exp(-dt/0.4));
+  const stuck = state.comm && state.U > 0 && qOf(sim.th) === 0 && Math.abs(sim.om) < 0.03;
+  sim.stuckT = stuck ? sim.stuckT + dt : 0;
+}
+
+/* ===== Zeichnen ===== */
+function annHalf(r0, r1, a1, a2){
+  const P = (r, a) => (r*Math.cos(a)).toFixed(2) + "," + (-r*Math.sin(a)).toFixed(2);
+  return `M${P(r1,a1)} A${r1},${r1} 0 0,0 ${P(r1,a2)} L${P(r0,a2)} A${r0},${r0} 0 0,1 ${P(r0,a1)} Z`;
+}
+$("#half1").setAttribute("d", annHalf(22, 40, GAP, Math.PI - GAP));
+$("#half2").setAttribute("d", annHalf(22, 40, Math.PI + GAP, TAU - GAP));
+
+function tri(g, x, y, dx, dy, size, cls){
+  const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; const px = -dy, py = dx;
+  const P = [[x + dx*size, y + dy*size], [x - dx*size*.7 + px*size*.75, y - dy*size*.7 + py*size*.75], [x - dx*size*.7 - px*size*.75, y - dy*size*.7 - py*size*.75]];
+  return S("polygon", {points:P.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), class:cls}, g);
+}
+function windX(){
+  const n = state.N === 1 ? 1 : state.N === 10 ? 10 : 24;
+  if(n === 1) return [0];
+  return Array.from({length:n}, (_, i) => -92 + 184 * i / (n - 1));
+}
+function buildWindings(){
+  els.wind.innerHTML = "";
+  const sw = state.N === 1 ? 8 : state.N === 10 ? 5.5 : 3.5;
+  windX().forEach(x => S("line", {x1:x-6, y1:-34, x2:x+6, y2:34, class:"wind", "stroke-width":sw}, els.wind));
+  keys.warr = "";
+}
+const keys = {warr:"", wires:""};
+function buildWindArrows(qs){
+  const k = qs + "|" + state.N + "|" + state.show.current;
+  if(k === keys.warr) return; keys.warr = k;
+  els.warr.innerHTML = "";
+  if(!state.show.current || qs === 0) return;
+  const xs = windX(), idx = xs.length === 1 ? [0] : [0, Math.floor(xs.length/2), xs.length - 1];
+  idx.forEach(i => tri(els.warr, xs[i], 0, 12*qs, 68*qs, 13, "carr"));
+}
+
+let wireGeo = null;
+function brush(g, side, y, cx){
+  g.innerHTML = "";
+  const x0 = side > 0 ? cx : cx - 56, hx = side > 0 ? cx + 56 : cx - 72;
+  S("rect", {x:Math.min(cx, cx + side*76) - 4, y:y - 26, width:84, height:52, fill:"transparent"}, g);
+  S("rect", {x:x0, y:y - 7, width:56, height:14, rx:3, class:"brush"}, g);
+  S("rect", {x:hx, y:y - 12, width:16, height:24, rx:3, class:"holder"}, g);
+}
+function setMode(){
+  const c = state.comm;
+  els.comm.style.display = c ? "" : "none";
+  els.slip.style.display = c ? "none" : "";
+  const yR = c ? CM.y : R1.y, yL = c ? CM.y : R2.y, rr = c ? 40 : 30;
+  brush($("#brR"), 1, yR, 550 + rr);
+  brush($("#brL"), -1, yL, 550 - rr);
+  const xR = 550 + rr + 72, xL = 550 - rr - 72;
+  const dR = `M${xR},${yR} H800 V681 H700`, dL = `M${xL},${yL} H300 V681 H400`;
+  ["#wireR", "#wireRhit"].forEach(s => $(s).setAttribute("d", dR));
+  ["#wireL", "#wireLhit"].forEach(s => $(s).setAttribute("d", dL));
+  wireGeo = {yR, yL, xR, xL};
+  $("#shaft").setAttribute("height", c ? 270 : 312);
+  $("#shaftHit").setAttribute("height", c ? 270 : 312);
+  const lk = $("#lblKomm");
+  lk.textContent = c ? "Kommutator" : "Schleifringe";
+  lk.setAttribute("y", c ? 582 : 606);
+  $("#lblBrR").setAttribute("x", c ? 630 : 626); $("#lblBrR").setAttribute("y", c ? 538 : 514);
+  $("#lblBrL").setAttribute("x", c ? 470 : 474); $("#lblBrL").setAttribute("y", c ? 538 : 584);
+  keys.wires = "";
+  if(sel) applyGlow();
+}
+function buildWireArrows(flowing){
+  const s = state.p * arrowFlip;
+  const k = s + "|" + state.comm + "|" + flowing + "|" + state.show.current;
+  if(k === keys.wires) return; keys.wires = k;
+  const g = els.wireArrows; g.innerHTML = "";
+  if(!state.show.current || !flowing) return;
+  const w = wireGeo, z = 16;
+  // technische Richtung bei + rechts: + → rechtes Kabel → rechte Bürste → Spule → linke Bürste → linkes Kabel → −
+  tri(g, 750, 681, s, 0, z, "carr"); tri(g, 800, 590, 0, -s, z, "carr"); tri(g, (w.xR + 800)/2, w.yR, -s, 0, z, "carr");
+  tri(g, (w.xL + 300)/2, w.yL, -s, 0, z, "carr"); tri(g, 300, 590, 0, s, z, "carr"); tri(g, 350, 681, s, 0, z, "carr");
+}
+function buildField(){
+  const g = els.field; g.innerHTML = "";
+  g.style.display = state.show.field ? "" : "none";
+  [175, 217, 260, 303, 345].forEach(y => {
+    const w = Math.sqrt(165*165 - (y - 260)*(y - 260)), xl = 550 - w, xr = 550 + w;
+    S("path", {d:`M${xl.toFixed(1)},${y} H${xr.toFixed(1)}`, class:"fieldline"}, g);
+    tri(g, xl + 15, y, state.bx, 0, 9, "fieldarr");
+    tri(g, xr - 15, y, state.bx, 0, 9, "fieldarr");
+  });
+}
+function paintStatic(){
+  const nl = state.bx > 0;
+  $("#magL").setAttribute("fill", nl ? COL.north : COL.south);
+  $("#magR").setAttribute("fill", nl ? COL.south : COL.north);
+  $("#magLtxt").textContent = nl ? "N" : "S";
+  $("#magRtxt").textContent = nl ? "S" : "N";
+  $("#battR").textContent = state.p > 0 ? "+" : "−";
+  $("#battL").textContent = state.p > 0 ? "−" : "+";
+  $("#battTxt").textContent = "Batterie · " + fmt(state.U, 1) + " V";
+  buildField();
+}
+function nearPole(phi){ return Math.cos(phi) > 0 ? (state.bx > 0 ? "S" : "N") : (state.bx > 0 ? "N" : "S"); }
+function render(now){
+  const th = sim.th, q = qOf(th);
+  els.rotor.setAttribute("transform", `translate(${C.x} ${C.y}) rotate(${deg(th).toFixed(2)})`);
+  els.comm.setAttribute("transform", `translate(${CM.x} ${CM.y}) rotate(${deg(th).toFixed(2)})`);
+  $$("#slip .rmark").forEach(m => m.setAttribute("transform", `rotate(${deg(th).toFixed(2)})`));
+  const showP = state.show.poles && q !== 0;
+  els.capA.setAttribute("fill", showP ? (q > 0 ? COL.north : COL.south) : COL.neutral);
+  els.capB.setAttribute("fill", showP ? (q > 0 ? COL.south : COL.north) : COL.neutral);
+  const pa = pt(C, 122, th), pb = pt(C, 122, th + Math.PI);
+  els.polA.setAttribute("x", pa[0].toFixed(1)); els.polA.setAttribute("y", pa[1].toFixed(1));
+  els.polB.setAttribute("x", pb[0].toFixed(1)); els.polB.setAttribute("y", pb[1].toFixed(1));
+  els.polA.textContent = showP ? (q > 0 ? "N" : "S") : "";
+  els.polB.textContent = showP ? (q > 0 ? "S" : "N") : "";
+  buildWindArrows(q * arrowFlip);
+  buildWireArrows(q !== 0);
+  // Kraftpfeile
+  const fg = els.forces; fg.innerHTML = "";
+  const tau = -q * state.bx * Math.sin(th);
+  if(state.show.force && q !== 0 && Math.abs(tau) > 0.04){
+    const sg = Math.sign(tau), L = 34 + 62*Math.abs(tau);
+    [[th, q > 0 ? "N" : "S"], [th + Math.PI, q > 0 ? "S" : "N"]].forEach(([phi, pole]) => {
+      const b = pt(C, 122, phi), tx = -Math.sin(phi)*sg, ty = -Math.cos(phi)*sg;
+      const e = [b[0] + tx*L, b[1] + ty*L];
+      S("line", {x1:b[0].toFixed(1), y1:b[1].toFixed(1), x2:e[0].toFixed(1), y2:e[1].toFixed(1), class:"fline"}, fg);
+      tri(fg, e[0], e[1], tx, ty, 16, "fhead");
+      const t = S("text", {x:(e[0] + tx*30).toFixed(1), y:(e[1] + ty*30 + 7).toFixed(1), class:"ftxt"}, fg);
+      t.textContent = pole === nearPole(phi) ? "stößt ab" : "zieht an";
+    });
+  }
+  // Umpol-Blitz
+  const fa = Math.max(0, 1 - (now - sim.flashT) / 350);
+  els.flash.setAttribute("opacity", state.comm ? fa.toFixed(2) : 0);
+}
+
+/* ===== Panel-Anzeigen ===== */
+function hintU(){
+  const U = state.U;
+  if(U <= 0) return "0 V: Es fließt kein Strom. Der Motor steht.";
+  if(U < 4) return "Wenig Spannung: Der Motor dreht langsam.";
+  if(U < 8) return "Mittlere Spannung: Der Motor dreht mittelschnell.";
+  return "Viel Spannung: Der Motor dreht schnell.";
+}
+function updateTexts(){
+  $("#vU").textContent = fmt(state.U, 1) + " V";
+  $("#uRange").value = state.U;
+  $("#hU").textContent = hintU();
+  $("#vP").textContent = state.p > 0 ? "normal" : "umgepolt";
+  $("#hP").textContent = state.p > 0 ? "Plus (+) ist rechts." : "Plus (+) ist links. Der Strom fließt andersherum.";
+  $("#vBx").textContent = state.bx > 0 ? "normal" : "umgedreht";
+  $("#hBx").textContent = state.bx > 0 ? "Nordpol links, Südpol rechts." : "Nordpol rechts, Südpol links.";
+  $("#hDir").textContent = (state.p < 0 && state.bx < 0) ? "Beides umgedreht: Die Drehrichtung ist wieder wie am Anfang."
+    : (state.p < 0 || state.bx < 0) ? "Die Drehrichtung ist jetzt umgekehrt." : "";
+  $("#vN").textContent = state.N + (state.N === 1 ? " Windung" : " Windungen");
+  $("#hN").textContent = state.N === 1 ? "Eine Windung ist eine Runde Draht. Schwacher Elektromagnet."
+    : state.N === 10 ? "Mittelstarker Elektromagnet." : "Starker Elektromagnet. Der Motor dreht schneller.";
+  $("#vComm").textContent = state.comm ? "an" : "aus";
+  $("#hComm").textContent = state.comm ? "Er polt bei jeder halben Drehung um." : "Ohne Stromwender bleibt der Motor stehen.";
+  $("#hComm").style.color = state.comm ? "" : "var(--c1)";
+  $("#vSlow").textContent = state.slow ? "Zeitlupe" : "normal";
+  $("#hSlow").textContent = state.slow ? "Viermal langsamer. Gut zum Beobachten." : "Normale Geschwindigkeit im Modell.";
+  $$(".seg[data-key]").forEach(sg => {
+    const k = sg.dataset.key, v = state[k];
+    sg.querySelectorAll("button").forEach(b => {
+      const bv = k === "comm" || k === "slow" ? b.dataset.val === "1" : +b.dataset.val;
+      b.setAttribute("aria-pressed", String(bv === v));
+    });
+  });
+  $$(".chip").forEach(c => c.setAttribute("aria-pressed", String(!!state.show[c.dataset.show])));
+  $("#pauseBtn").textContent = sim.paused ? "▶ Weiter" : "⏸ Pause";
+  
+}
+function updateStatus(){
+  const moving = sim.rps > 0.015;
+  let dir = "steht";
+  if(moving) dir = !state.comm ? "pendelt hin und her" : (sim.dirOm > 0 ? "⟲ gegen den Uhrzeigersinn" : "⟳ im Uhrzeigersinn");
+  else if(!state.comm && state.U > 0) dir = "steht (Gleichgewicht)";
+  $("#stDir").textContent = dir;
+  $("#stRps").textContent = moving ? fmt(sim.rps, 2) + " Umdrehungen pro Sekunde" : "0 – der Motor steht";
+  $("#stFlip").textContent = state.comm ? sim.flips + "-mal (2-mal pro Umdrehung)" : "gar nicht (Schleifringe)";
+  let msg = "";
+  if(!state.comm) msg = "Ohne Stromwender bleibt der Motor stehen.";
+  else if(state.U <= 0) msg = "0 V: Kein Strom. Die Spule ist kein Magnet.";
+  else if(sim.stuckT > 0.6 && !sim.paused) msg = "Die Bürsten stehen im Spalt. Kein Strom, keine Kraft. Tippe auf „Schritt“.";
+  else if(sim.paused) msg = "Pause. „Schritt ⅛“ dreht eine Achtelumdrehung weiter.";
+  const b = $("#banner"); if(b.textContent !== msg) b.textContent = msg;
+}
+
+/* ===== Bauteile anklicken ===== */
+const partG = id => $(`.part[data-part="${id}"]`);
+function applyGlow(){
+  $$(".part").forEach(g => g.removeAttribute("filter"));
+  if(!sel) return;
+  const g = partG(sel), f = $("#glow");
+  let bb;
+  if(sel === "spule") bb = {x:C.x - 160, y:C.y - 160, width:320, height:320};
+  else if(sel === "kommutator") bb = {x:CM.x - 70, y:CM.y - 70, width:140, height:150};
+  else { try { bb = g.getBBox(); } catch(e) { bb = {x:0, y:0, width:1100, height:740}; } }
+  f.setAttribute("x", Math.max(0, bb.x - 30)); f.setAttribute("y", Math.max(0, bb.y - 30));
+  f.setAttribute("width", bb.width + 60); f.setAttribute("height", bb.height + 60);
+  g.setAttribute("filter", "url(#glow)");
+}
+function select(id){
+  sel = id;
+  svg.classList.toggle("hassel", !!id);
+  $$(".part").forEach(g => g.classList.toggle("on", g.dataset.part === id));
+  $$("#labels text").forEach(t => t.classList.toggle("on", t.dataset.for === id));
+  if(!id) tourIdx = null;
+  applyGlow();
+  renderInfo();
+}
+function renderInfo(){
+  const box = $("#info");
+  if(!sel){
+    box.innerHTML = `<h2>Bauteile</h2><p style="margin-top:6px">Tippe auf ein Bauteil im Modell.</p>
+      <div class="foot" style="margin-top:10px"><button class="btn primary" id="tourBtn">🔍 Alle Teile</button></div>`;
+    $("#tourBtn").addEventListener("click", () => { tourIdx = 0; select(PARTS[0].id); });
+    return;
+  }
+  const P = PARTS.find(p => p.id === sel);
+  let h = `<div class="ihead"><h2>${P.fach} <small>(${P.wort})</small></h2>
+    <button class="btn" id="infoClose" aria-label="Auswahl aufheben">✕</button></div>
+    <p class="iq">Was ist das?</p><p>${md(P.was.join(" "))}</p>
+    <p class="iq">Wozu ist das da?</p><p>${md(P.wozu.join(" "))}</p>
+    <p class="iq">Im Alltag:</p><p>${md(P.alltag)}</p>`;
+  if(P.off && !state.comm) h += `<div class="inote">${md(P.off)}</div>`;
+  if(tourIdx !== null) h += `<div class="tournav"><button class="btn" id="tPrev">◀ Zurück</button><span>${tourIdx + 1} / ${PARTS.length}</span><button class="btn primary" id="tNext">Weiter ▶</button></div>`;
+  box.innerHTML = h;
+  $("#infoClose").addEventListener("click", () => select(null));
+  if(tourIdx !== null){
+    $("#tPrev").addEventListener("click", () => { tourIdx = (tourIdx + PARTS.length - 1) % PARTS.length; select(PARTS[tourIdx].id); });
+    $("#tNext").addEventListener("click", () => { tourIdx = (tourIdx + 1) % PARTS.length; select(PARTS[tourIdx].id); });
+  }
+}
+svg.addEventListener("click", e => {
+  const g = e.target.closest ? e.target.closest(".part") : null;
+  if(!g){ select(null); return; }
+  const id = g.dataset.part;
+  if(sel === id){ select(null); return; }
+  if(tourIdx !== null) tourIdx = PARTS.findIndex(p => p.id === id);
+  select(id);
+});
+
+/* ===== Energiekette ===== */
+const earrs = $$(".earr"); let eOff = 0;
+$$(".ebox").forEach(b => b.addEventListener("click", () => {
+  const on = !b.classList.contains("on");
+  $$(".ebox").forEach(x => x.classList.remove("on"));
+  if(on){ b.classList.add("on"); const E = ENERGY[b.dataset.e]; $("#etext").innerHTML = `<b>${E.name}</b><br>${md(E.text.join(" "))}`; }
+  else $("#etext").textContent = "Tippe auf ein Kästchen.";
+}));
+function animEnergy(dt){
+  const U = state.U, sw = 3 + U*0.55;
+  eOff -= U * 5 * dt;
+  earrs.forEach(a => {
+    const heat = a.classList.contains("heat"), w = heat ? Math.max(2.5, sw*0.5) : sw;
+    a.classList.toggle("off", U <= 0);
+    a.querySelector(".etrack").setAttribute("stroke-width", w.toFixed(1));
+    const fl = a.querySelector(".eflow");
+    fl.setAttribute("stroke-width", (w + 2).toFixed(1));
+    fl.setAttribute("stroke-dashoffset", (eOff % 13).toFixed(2));
+  });
+}
+
+/* ===== Bedienung ===== */
+function setU(v){ state.U = Math.min(12, Math.max(0, Math.round(v*2)/2)); paintStatic(); updateTexts(); }
+let uAnim = null;
+function stopUPlay(){ if(uAnim) cancelAnimationFrame(uAnim); uAnim = null; $("#uPlay").setAttribute("aria-pressed", "false"); }
+$("#uRange").addEventListener("input", e => { stopUPlay(); setU(+e.target.value); });
+$("#uMinus").addEventListener("click", () => { stopUPlay(); setU(state.U - 0.5); });
+$("#uPlus").addEventListener("click", () => { stopUPlay(); setU(state.U + 0.5); });
+$("#uPlay").addEventListener("click", () => {
+  if(uAnim){ stopUPlay(); return; }
+  $("#uPlay").setAttribute("aria-pressed", "true");
+  let raw = state.U, dir = 1, last = performance.now();
+  const tick = now => { raw += dir * 2 * (now - last) / 1000; last = now; if(raw >= 12){ raw = 12; dir = -1; } if(raw <= 0){ raw = 0; dir = 1; } setU(raw); uAnim = requestAnimationFrame(tick); };
+  uAnim = requestAnimationFrame(tick);
+});
+$$(".seg[data-key] button").forEach(b => b.addEventListener("click", () => {
+  const k = b.closest(".seg").dataset.key;
+  const v = k === "comm" || k === "slow" ? b.dataset.val === "1" : +b.dataset.val;
+  if(state[k] === v) return;
+  state[k] = v;
+  if(k === "N") buildWindings();
+  if(k === "comm"){ setMode(); sim.lastHalf = 0; if(sel) renderInfo(); }
+  paintStatic(); updateTexts();
+}));
+$$(".chip").forEach(c => c.addEventListener("click", () => {
+  const k = c.dataset.show; state.show[k] = !state.show[k];
+  keys.warr = ""; keys.wires = ""; paintStatic(); updateTexts();
+}));
+$("#pauseBtn").addEventListener("click", () => { sim.paused = !sim.paused; if(!sim.paused) sim.step = null; updateTexts(); });
+$("#stepBtn").addEventListener("click", () => {
+  const dir = state.p * state.bx >= 0 ? 1 : -1;
+  const from = sim.step ? sim.step.to : sim.th;
+  sim.paused = true; sim.om = 0;
+  sim.step = {from, to: from + dir*Math.PI/4, t0: performance.now(), dur: 450};
+  updateTexts();
+});
+function resetAll(){
+  stopUPlay();
+  const d = JSON.parse(JSON.stringify(DEF)); Object.assign(state, d);
+  Object.assign(sim, {th:Math.PI/2, om:0, paused:false, lastHalf:0, flips:0, rps:0, stuckT:0, step:null, dirOm:0});
+  arrowFlip = 1;
+  buildWindings(); setMode(); paintStatic(); select(null); updateTexts();
+}
+$("#reset").addEventListener("click", resetAll);
+
+/* Vollbild */
+(() => {
+  const de = document.documentElement, btn = $("#fsBtn");
+  const req = de.requestFullscreen || de.webkitRequestFullscreen;
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  const cur = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if(!req || !ex){ btn.style.display = "none"; return; }
+  btn.addEventListener("click", () => {
+    try { const r = cur() ? ex.call(document) : req.call(de); if(r && r.catch) r.catch(() => {}); } catch(e) { /* nicht erlaubt */ }
+  });
+  const upd = () => { btn.textContent = cur() ? "✕ Vollbild beenden" : "⛶ Vollbild"; };
+  document.addEventListener("fullscreenchange", upd); document.addEventListener("webkitfullscreenchange", upd);
+})();
+
+
+/* ===== Hauptschleife ===== */
+let lastT = performance.now(), lastTxt = 0;
+function frame(now){
+  const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
+  physics(dt, now);
+  render(now);
+  animEnergy(dt);
+  if(now - lastTxt > 200){ lastTxt = now; updateStatus(); }
+  requestAnimationFrame(frame);
+}
+
+
+buildWindings(); setMode(); paintStatic(); select(null); updateTexts(); updateStatus();
+requestAnimationFrame(frame);
+</script>
+
+<a href="./ph-9-elektromotor-motor-ab.pdf" target="_blank" rel="noopener" style="position:fixed;top:10px;right:10px;z-index:99;padding:8px 14px;border-radius:10px;background:#1f2830;color:#f0f4f8;border:1px solid #42515f;font:700 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">📄 Arbeitsblatt</a>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});</script>
+</body>
+</html>
