@@ -275,40 +275,40 @@ summary::-webkit-details-marker{display:none}
 kbd{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
 
 /* Motor: Infofeld, Energiekette, Anwendungen */
-.info{background:var(--surface-2);border-radius:12px;padding:12px 14px;border-left:5px solid var(--accent)}
-.info h2{margin:0;font-size:22px;line-height:1.25}
-.info h2 small{display:block;color:var(--accent);font-size:16px;font-weight:700}
-.ihead{display:flex;gap:10px;align-items:flex-start}
+.info{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;border-left:4px solid var(--accent);font-size:13.5px}
+.info h2{margin:0;font-size:15.5px;line-height:1.25}
+.info h2 small{display:block;color:var(--accent);font-size:12.5px;font-weight:700}
+.ihead{display:flex;gap:8px;align-items:flex-start}
 .ihead h2{flex:1}
-.info .iq{margin:10px 0 2px;color:var(--accent);font-weight:750;font-size:16px}
+.info .iq{margin:6px 0 2px;color:var(--accent);font-weight:750;font-size:13px}
 .info p{margin:0}
 .info p b{color:var(--c1)}
-.info .inote{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--c1);font-weight:650}
-.info .ok{margin-top:8px;color:var(--accent);font-weight:800}
-.info .bad{margin-top:8px;color:var(--c2);font-weight:800}
-.tournav{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
-.tournav span{flex:1;text-align:center;color:var(--muted);font-weight:700}
-.tournav .btn{font-size:16px}
-.echain{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr;align-items:center;gap:4px;margin-top:8px}
-.ebox{background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.2}
-.ebox b{display:block;font-size:15px}
+.info .inote{margin-top:6px;padding:6px 8px;border-radius:5px;background:var(--bg);color:var(--c1);font-weight:650;font-size:12.5px}
+.info .ok{margin-top:6px;color:var(--accent);font-weight:800}
+.info .bad{margin-top:6px;color:var(--c2);font-weight:800}
+.tournav{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tournav span{flex:1;text-align:center;color:var(--muted);font-weight:700;font-size:13px}
+.tournav .btn{font-size:13px}
+.echain{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr;align-items:center;gap:4px;margin-top:6px}
+.ebox{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-size:12px;line-height:1.2}
+.ebox b{display:block;font-size:13px}
 .ebox span{color:var(--muted)}
-.earr{height:6px;border-radius:3px;background:var(--line)}
+.earr{height:5px;border-radius:3px;background:var(--line)}
 .echain.on .earr{background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 14px);animation:eflow .6s linear infinite}
 .echain.on .ebox{border-color:var(--accent)}
 @keyframes eflow{from{background-position:0 0}to{background-position:14px 0}}
-.ebranch{margin:6px 0 0 auto;width:fit-content;color:var(--c2);font-weight:700;font-size:15px}
-.uses{display:grid;gap:8px;padding-bottom:12px}
-.use{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 12px}
-.use .ic{font-size:26px;grid-row:1/3;text-align:center}
-.use span{color:var(--muted);font-size:15px}
+.ebranch{margin:4px 0 0 auto;width:fit-content;color:var(--c2);font-weight:700;font-size:12.5px}
+.uses{display:grid;gap:6px;padding-bottom:8px}
+.use{display:grid;grid-template-columns:32px 1fr;gap:0 8px;align-items:center;background:var(--bg);border-radius:6px;padding:6px 8px;font-size:13px}
+.use .ic{font-size:20px;grid-row:1/3;text-align:center}
+.use span{color:var(--muted);font-size:12.5px}
 /* Motor: Fälle */
-.cases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.case{text-align:left;background:var(--surface-2);border:1px solid var(--line);border-left:5px solid var(--c1);border-radius:12px;padding:8px 10px;cursor:pointer;font-weight:700;font-size:15px;min-height:var(--tap)}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.case{text-align:left;background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--c1);border-radius:6px;padding:6px 8px;cursor:pointer;font-weight:700;font-size:13px;min-height:var(--tap)}
 .case:active{transform:scale(.98)}
-.hintbox{background:var(--surface-2);border:2px solid var(--c1);border-radius:12px;padding:10px 12px;font-size:16px}
+.hintbox{background:var(--surface-2);border:1px solid var(--c1);border-left:4px solid var(--c1);border-radius:6px;padding:8px 10px;font-size:13.5px}
 .hintbox[hidden]{display:none}
-.hintbox .t{font-weight:800;color:var(--c1);font-size:18px;margin-bottom:4px}
+.hintbox .t{font-weight:800;color:var(--c1);font-size:14.5px;margin-bottom:3px}
 .hintbox .p b{color:var(--c2)} .hintbox .k b{color:var(--accent)}
 .hintbox div+div{margin-top:4px}
 
@@ -357,24 +357,24 @@ kbd{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--l
 @media (max-width:600px){.overlay .nbtn .kxl{display:none}.overlay .nbtn{font-size:14px;min-height:40px}}
 /* ===== Geometrie Kl. 5 ===== */
 .gpane[hidden]{display:none}
-.gpane{display:flex;flex-direction:column;gap:12px}
-.gmode button{font-size:15px}
+.gpane{display:flex;flex-direction:column;gap:8px}
+.gmode button{font-size:13px}
 .ol{text-decoration:overline;text-decoration-thickness:2px}
-.cstep{display:flex;align-items:center;gap:8px}
-.cstep span{flex:1;text-align:center;color:var(--muted);font-weight:700}
-.ctext{background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:17px;border-left:5px solid var(--c3)}
+.cstep{display:flex;align-items:center;gap:6px}
+.cstep span{flex:1;text-align:center;color:var(--muted);font-weight:700;font-size:13px}
+.ctext{background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--c3);border-radius:6px;padding:7px 9px;font-size:13.5px}
 .ctext:empty{display:none}
-.ptop{display:flex;align-items:center;gap:8px}
-.ptop span{flex:1;text-align:center;font-weight:750;color:var(--muted)}
-.pq{font-size:clamp(20px,1.9vw,26px);font-weight:750;line-height:1.3}
-.pch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pch .btn{min-height:56px;font-size:19px;white-space:normal;line-height:1.2;padding:6px 10px}
+.ptop{display:flex;align-items:center;gap:6px}
+.ptop span{flex:1;text-align:center;font-weight:750;color:var(--muted);font-size:13px}
+.pq{font-size:clamp(18px,1.6vw,22px);font-weight:750;line-height:1.3}
+.pch{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pch .btn{min-height:36px;font-size:14px;white-space:normal;line-height:1.2;padding:4px 8px}
 .pch .btn.ok{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pch .btn.no{border-color:var(--c2);color:var(--c2)}
-.pfb{font-size:19px;font-weight:800;min-height:0}
+.pfb{font-size:14px;font-weight:800;min-height:0}
 .pfb.ok{color:var(--accent)} .pfb.no{color:var(--c2)}
-.psteps{margin:0;padding-left:26px;display:grid;gap:6px}
-.psteps li{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:18px}
+.psteps{margin:0;padding-left:22px;display:grid;gap:5px}
+.psteps li{background:var(--surface-2);border-radius:6px;padding:6px 8px;font-size:13.5px}
 .psteps li::marker{color:var(--c1);font-weight:800}
 .btn[disabled]{opacity:.45;cursor:default}
 /* Tafelbild im Heft-Stil */
@@ -391,58 +391,58 @@ kbd{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--l
 .tafel .tip{margin-top:10px;font-size:clamp(15px,1.3vw,18px);color:#4b5b6b;font-weight:600}
 @media (max-width:900px){.tafel{position:relative;min-height:58vh}.tafel .tb{grid-template-columns:1fr}}
 .stage.heft .chips,.stage.heft .overlay{display:none}
-.hnote{background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:16px}
+.hnote{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 
 /* ===== Körper Kl. 10 ===== */
 .kv .kcap{position:absolute;top:10px;left:10px;max-width:calc(100% - 400px);background:rgba(14,17,20,.86);border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:clamp(18px,1.7vw,24px);font-weight:700;pointer-events:none}
 .kv .kcap[hidden]{display:none}
-.kv .overlay .kbtn{min-height:48px;font-size:17px;background:rgba(27,32,38,.9)}
+.kv .overlay .kbtn{min-height:34px;font-size:13.5px;background:rgba(22,29,35,.92)}
 .kv .overlay .kbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .kv .stage canvas{cursor:grab}
-.kmode button,.kview button,.kform button{font-size:16px}
+.kmode button,.kview button,.kform button{font-size:13px}
 .kpane[hidden]{display:none}
-.kpane{display:flex;flex-direction:column;gap:12px}
-.kcalc{display:flex;flex-direction:column;gap:12px}
-.kst{display:grid;gap:6px;margin-bottom:2px}
-.kst .btn{font-size:16px;min-height:48px;padding:0 6px}
+.kpane{display:flex;flex-direction:column;gap:8px}
+.kcalc{display:flex;flex-direction:column;gap:8px}
+.kst{display:grid;gap:5px;margin-bottom:2px}
+.kst .btn{font-size:13px;min-height:34px;padding:0 6px}
 .kst .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .kphase .param{border-top:0;padding-top:4px}
-.kin{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
-.kin .fld label{font-size:15px;line-height:1.25;min-height:2.5em}
-.kin .fld label span:first-child{font-family:var(--mono);font-weight:800;font-size:19px}
+.kin{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.kin .fld label{font-size:12.5px;line-height:1.2;min-height:2em}
+.kin .fld label span:first-child{font-family:var(--mono);font-weight:800;font-size:15px}
 .kin input::placeholder{color:var(--accent);opacity:.85;font-weight:700}
-.kbsp{display:flex;flex-wrap:wrap;gap:8px}
-.kbsp .btn{font-size:15px;min-height:44px}
-.kgeg{font-size:17px;margin:10px 0 4px}
+.kbsp{display:flex;flex-wrap:wrap;gap:6px}
+.kbsp .btn{font-size:13px;min-height:32px}
+.kgeg{font-size:13.5px;margin:6px 0 2px}
 .kblk h4{color:var(--c1)}
-.ksatz{margin-top:12px;padding:10px 12px;border-left:5px solid var(--accent);background:var(--bg);border-radius:8px;font-weight:700;font-size:18px}
+.ksatz{margin-top:8px;padding:7px 9px;border-left:4px solid var(--accent);background:var(--bg);border-radius:6px;font-weight:700;font-size:14px}
 .steps .m sub,.formula sub,.res sub,.pq sub,.psteps sub{font-size:.7em}
 .wz{border-top:2px solid currentColor;padding:0 2px;margin-left:1px}
 .formula .cur .fr,.steps .m .fr{font-size:.75em}
-.kgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.kgal .btn{font-size:15px;min-height:48px;justify-content:flex-start;text-align:left;line-height:1.15;padding:4px 10px}
-.kgal .btn .ic{font-size:20px;width:24px;text-align:center;flex:none}
+.kgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px}
+.kgal .btn{font-size:13px;min-height:36px;justify-content:flex-start;text-align:left;line-height:1.15;padding:4px 8px}
+.kgal .btn .ic{font-size:16px;width:20px;text-align:center;flex:none}
 .kgal .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .kzk{grid-template-columns:1fr 1fr}
-table.kt td{text-align:left;font-family:var(--font);font-size:17px}
+table.kt td{text-align:left;font-family:var(--font);font-size:13.5px}
 table.kt td:first-child{color:var(--muted);font-weight:700;width:38%}
-table.kt th{font-size:19px;color:var(--text)}
+table.kt th{font-size:14.5px;color:var(--text)}
 /* kompakte Rechnungen in der Seitenleiste; antippen = groß im Popup */
-.kv .formula{padding:10px 12px}
-.kv .formula .gen{font-size:14px}
-.kv .formula .cur{font-size:clamp(15px,1.1vw,18px);white-space:normal;overflow:visible;line-height:1.35;cursor:zoom-in;border-radius:6px;padding:2px 4px;margin:2px -4px 4px}
+.kv .formula{padding:7px 9px}
+.kv .formula .gen{font-size:12.5px}
+.kv .formula .cur{font-size:14.5px;white-space:normal;overflow:visible;line-height:1.35;cursor:zoom-in;border-radius:5px;padding:2px 4px;margin:2px -4px 4px}
 .kv .formula .cur:hover,.kv .kblk:hover,.kv .ksatz:hover{background:rgba(255,255,255,.05)}
-.kv .kpane .steps{font-size:15px}
-.kv .kpane .steps .m{white-space:normal;font-size:14px;padding:4px 8px}
-.kv .kblk,.kv .ksatz{cursor:zoom-in;position:relative;border-radius:8px}
-.kv .kblk::after,.kv .formula .cur::after{content:"🔍";font-size:12px;opacity:.45;margin-left:6px}
+.kv .kpane .steps{font-size:13.5px}
+.kv .kpane .steps .m{white-space:normal;font-size:13px;padding:3px 6px}
+.kv .kblk,.kv .ksatz{cursor:zoom-in;position:relative;border-radius:6px}
+.kv .kblk::after,.kv .formula .cur::after{content:"🔍";font-size:11px;opacity:.45;margin-left:5px}
 .kv .kblk::after{position:absolute;right:4px;top:4px}
-.kv .ksatz{font-size:16px}
-.kv .kpane .results{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.kv .kpane .res{padding:6px 10px}
-.kv .kpane .res .lbl{font-size:13px}
-.kv .kpane .res .val{font-size:16px;white-space:nowrap}
-.kv .ktap{font-size:15px}
+.kv .ksatz{font-size:13.5px}
+.kv .kpane .results{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px}
+.kv .kpane .res{padding:5px 8px}
+.kv .kpane .res .lbl{font-size:12px}
+.kv .kpane .res .val{font-size:14.5px;white-space:nowrap}
+.kv .ktap{font-size:13px}
 .chip sub{font-size:.7em}
 .kv .overlay .knumb[aria-pressed="true"]{background:var(--c1);border-color:var(--c1);color:#1a1500}
 /* Popup: einzelne Fläche / vergrößerte Rechnung */
@@ -638,7 +638,7 @@ table.kt th{font-size:19px;color:var(--text)}
 <noscript style="grid-column:1/-1"><div style="position:relative;z-index:200;margin:0;padding:24px 20px;background:#fff7d6;color:#1a1400;font:22px/1.5 system-ui,sans-serif;border-bottom:4px solid #b58900"><b>Diese Seite braucht JavaScript.</b> Du siehst gerade nur eine Vorschau. Öffne die Datei in einem Browser (Chrome, Safari, Firefox). iPhone/iPad: Falls das nicht geht, frag nach dem Link.</div></noscript>
 <header class="top">
   <button id="nav-tog" aria-expanded="true" title="Menü links ein-/ausklappen (Taste M)" aria-label="Menü ein- oder ausklappen">☰</button>
-  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.181</span></div>
+  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.183</span></div>
   <div class="exinfo"><b id="ex-t"></b><span id="ex-k"></span><button class="btn" id="ex-ab" hidden>📄 Arbeitsblatt</button></div>
   <div class="faecher" role="group" aria-label="Fach">
     <button class="fach" data-fach="mathe" aria-pressed="false"><span aria-hidden="true">∑</span>Mathe</button>
@@ -966,7 +966,7 @@ table.kt th{font-size:19px;color:var(--text)}
 
 <script>
 "use strict";
-const EXPORT = {"id": "ma-10-koerper-wiederholung", "titel": "Wiederholung: Quader, Prisma, Zylinder", "fach": "mathe", "klasse": 10, "stand": "03.12.2026", "version": "v2.0.181", "physik": null, "abPdf": "./ma-10-koerper-wiederholung-ab.pdf"};
+const EXPORT = {"id": "ma-10-koerper-wiederholung", "titel": "Wiederholung: Quader, Prisma, Zylinder", "fach": "mathe", "klasse": 10, "stand": "03.12.2026", "version": "v2.0.183", "physik": null, "abPdf": "./ma-10-koerper-wiederholung-ab.pdf"};
 const EXPORT_KIT = "";
 /* Export-Modus (Schülerdatei): fest Schülermodus, genau eine Einheit, keine Navigation */
 if (EXPORT) document.body.classList.add("export", "schueler");
