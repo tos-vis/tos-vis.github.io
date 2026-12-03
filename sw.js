@@ -1,4 +1,4 @@
-const CACHE = "vis-schueler-a04269b171";
+const CACHE = "vis-schueler-f8b9b080a9";
 const PRECACHE = ["./assets/fonts.css", "./assets/koerper.js", "./assets/ui.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

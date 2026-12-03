@@ -220,39 +220,57 @@
   const leer = t => `<p class="phint">Für dieses Thema ${t} noch nicht eingetragen.</p>`;
 
   /** Aufgabe mit schrittweiser Lösung (für Plenum und Knobelaufgabe) */
-  const stepper = (ex, label) => {
+  const stepper = (ex, label, isPlen) => {
     const n = ex.steps.length + 1, all = ex.steps.concat([`<b>Ergebnis:</b> ${ex.a}`]);
     return `<div class="lq"><small>${label}</small>${ex.q}</div>${ex.fig ? `<div class="lfig">${ex.fig}</div>` : ""}
-      ${ex.zeige ? `<div class="lctl" style="margin-bottom:12px"><button class="btn" data-l="zeige">🔍 In der Animation zeigen</button></div>` : ""}
+      ${!isPlen && ex.zeige ? `<div class="lctl" style="margin-bottom:8px"><button class="btn" data-l="zeige">🔍 in der Animation zeigen</button></div>` : ""}
       ${ex.tipp && !L.step ? `<p class="phint">💡 Tipp: ${ex.tipp}</p>` : ""}
       <ol class="lst nurL">${all.slice(0, L.step).map((s, i) => `<li class="${i === n - 1 ? "ans" : ""}">${s}</li>`).join("")}</ol>
-      <div class="lctl nurL"><button class="btn primary grow" data-l="step" ${L.step >= n ? "disabled" : ""}>💡 ${L.step ? "Nächster Schritt" : "Lösung Schritt für Schritt"} (${L.step}/${n})</button>
-      <button class="btn" data-l="all" ${L.step >= n ? "disabled" : ""}>Alles zeigen</button><button class="btn" data-l="back" ${L.step ? "" : "disabled"}>◀ Schritt zurück</button><button class="btn" data-l="zero">↺ Von vorn</button></div>`;
+      <div class="lctl nurL"><button class="btn primary grow" data-l="step" ${L.step >= n ? "disabled" : ""}>💡 ${L.step ? "nächster Schritt" : "Auflösung"} (${L.step}/${n})</button>
+      <button class="btn" data-l="all" ${L.step >= n ? "disabled" : ""}>alles</button><button class="btn" data-l="back" ${L.step ? "" : "disabled"} title="Schritt zurück">◀</button><button class="btn" data-l="zero" ${L.step ? "" : "disabled"} title="Verdecken">↺</button></div>`;
+  };
+  /** Im Plenum: Animation automatisch auf die aktuelle Frage einstellen (ohne Panel zu schließen) */
+  const autoZeige = () => {
+    if (L.tab !== "plen" || box.hidden) return;
+    const d = data(), ex = d && d.plenum && d.plenum[L.k];
+    if (ex && typeof ex.zeige === "function") try { ex.zeige(); } catch (_) {}
+  };
+  const syncDock = () => {
+    const dock = !box.hidden && L.tab === "plen";
+    box.classList.toggle("dock-plen", dock);
+    if (dock && typeof window.setNavZu === "function") window.setNavZu(true);
   };
   function render(){
     const d = data(); $("#lern-t").textContent = "📚 " + nameOf(L.id) + (d && d.titel ? " · " + d.titel : "");
     $$("#lern-tab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === L.tab));
+    syncDock();
     if (!d){ body.innerHTML = leer("sind die Unterrichtsinhalte"); return; }
     if (L.tab === "plen"){
       const B = d.plenum, ex = B[L.k];
       if (!ex){ body.innerHTML = leer("sind die Plenumsfragen"); return; }
-      body.innerHTML = `<div class="typ" role="tablist" aria-label="Fragen im Plenum">${B.map((b, i) => `<button data-l="go" data-i="${i}" aria-pressed="${i === L.k}">${i + 1}. ${b.typ}</button>`).join("")}</div>
-        <div class="lnav"><button class="btn" data-l="prev" aria-label="vorige Frage">◀</button><span>Frage ${L.k + 1} von ${B.length}</span><button class="btn" data-l="next" aria-label="nächste Frage">▶</button></div>
-        ${stepper(ex, ex.typ)}`;
+      body.innerHTML = `<div class="lnav">
+          <button class="btn" data-l="prev" aria-label="vorige Frage">◀</button>
+          <select id="lern-qsel" aria-label="Plenumsfrage wählen">${B.map((b, i) => `<option value="${i}"${i === L.k ? " selected" : ""}>${i + 1}/${B.length} · ${b.typ}</option>`).join("")}</select>
+          <button class="btn" data-l="next" aria-label="nächste Frage">▶</button>
+          ${ex.zeige ? `<button class="btn" data-l="zeige" title="Szene dieser Frage neu laden">↺</button>` : ""}
+        </div>
+        ${stepper(ex, ex.typ, true)}`;
+      const qs = $("#lern-qsel");
+      if (qs) qs.addEventListener("change", () => { L.k = +qs.value; L.step = 0; render(); autoZeige(); });
     } else if (L.tab === "aufg"){
       body.innerHTML = `<div class="lev">${LV.map(([l, c, t]) => { const A = d.aufgaben[l] || [];
-        return `<div class="lcard ${c}"><div class="lch"><h3>${t}</h3>${A.length ? `<button class="btn" data-l="pin" data-v="${l}" title="Aufgaben über der Seite stehen lassen">📌 An der Tafel lassen</button>` : ""}</div>
+        return `<div class="lcard ${c}"><div class="lch"><h3>${t}</h3>${A.length ? `<button class="btn" data-l="pin" data-v="${l}" title="Aufgaben über der Seite stehen lassen">📌 Anheften</button>` : ""}</div>
           ${A.length ? `<ol class="lal">${A.map((u, i) => `<li><div class="q">${u.q}</div>${u.fig ? `<div class="lfig">${u.fig}</div>` : ""}
             <div class="row">${u.tipp ? `<button class="btn" data-l="rv" data-t="t${l}${i}">💡 Tipp</button>` : ""}<button class="btn primary nurL" data-l="rv" data-t="l${l}${i}">✓ Lösung</button></div>
             ${u.tipp ? `<div class="rv t" data-r="t${l}${i}" hidden>${u.tipp}</div>` : ""}<div class="rv nurL" data-r="l${l}${i}" hidden>${u.a}</div></li>`).join("")}</ol>` : `<p class="phint">Noch keine Aufgaben.</p>`}</div>`; }).join("")}</div>`;
     } else if (L.tab === "kno"){
-      body.innerHTML = d.knobel ? `<div class="lknob">${stepper(d.knobel, "🔥 Sehr schwer – für Profis")}</div>` : leer("ist die Knobelaufgabe");
+      body.innerHTML = d.knobel ? `<div class="lknob">${stepper(d.knobel, "🔥 Sehr schwer – für Profis", false)}</div>` : leer("ist die Knobelaufgabe");
     } else if (L.tab === "heft"){
       const h = d.heft;
       body.innerHTML = h ? `<div class="tafel inl"><h3>📒 ${h.title}</h3><div class="tb"><div class="tt">${h.text}</div><div>${h.svg || ""}${h.tip ? `<div class="tip">${h.tip}</div>` : ""}</div></div>${h.buch ? `<div class="lbuch">📖 Buch: ${h.buch}</div>` : ""}</div>` : leer("ist das Tafelbild");
     } else {
       const F = d.fehler;
-      body.innerHTML = F.length ? `<div class="lfl">${F.map((f, i) => `<div class="lcard"><h3>⚠️ ${f.title}</h3><div class="q">${f.problem}</div><div class="rv"><b>Merke:</b> ${f.merke}</div>${f.zeige ? `<button class="btn" data-l="fz" data-i="${i}">🔍 In der Animation zeigen</button>` : ""}</div>`).join("")}</div>` : leer("sind die typischen Fehler");
+      body.innerHTML = F.length ? `<div class="lfl">${F.map((f, i) => `<div class="lcard"><h3>⚠️ ${f.title}</h3><div class="q">${f.problem}</div><div class="rv"><b>Merke:</b> ${f.merke}</div>${f.zeige ? `<button class="btn" data-l="fz" data-i="${i}">🔍 in der Animation zeigen</button>` : ""}</div>`).join("")}</div>` : leer("sind die typischen Fehler");
     }
   }
   /** Aufgaben eines Niveaus anheften (ohne Lösungen) */
@@ -270,30 +288,32 @@
     const b = e.target.closest("[data-l]"); if (!b || b.disabled) return; const a = b.dataset.l, d = data();
     if (a === "rv"){ const r = body.querySelector(`[data-r="${b.dataset.t}"]`); r.hidden = !r.hidden; return; }
     if (a === "pin"){ pinLevel(b.dataset.v); close(); return; }
-    if (a === "zeige"){ const f = (L.tab === "kno" ? d.knobel : d.plenum[L.k]).zeige; close(); f(); return; }
-    if (a === "fz"){ const f = d.fehler[+b.dataset.i].zeige; close(); f(); return; }
-    if (a === "go"){ L.k = +b.dataset.i; L.step = 0; }
-    if (a === "prev"){ L.k = (L.k - 1 + d.plenum.length) % d.plenum.length; L.step = 0; }
-    if (a === "next"){ L.k = (L.k + 1) % d.plenum.length; L.step = 0; }
+    if (a === "zeige"){ const f = (L.tab === "kno" ? d.knobel : d.plenum[L.k]).zeige; if (L.tab !== "plen") close(); if (f) f(); return; }
+    if (a === "fz"){ const f = d.fehler[+b.dataset.i].zeige; close(); if (f) f(); return; }
+    let qChanged = false;
+    if (a === "go"){ L.k = +b.dataset.i; L.step = 0; qChanged = true; }
+    if (a === "prev"){ L.k = (L.k - 1 + d.plenum.length) % d.plenum.length; L.step = 0; qChanged = true; }
+    if (a === "next"){ L.k = (L.k + 1) % d.plenum.length; L.step = 0; qChanged = true; }
     if (a === "step") L.step = Math.min(L.step + 1, stepsOf());
     if (a === "all") L.step = stepsOf();
     if (a === "back") L.step = Math.max(0, L.step - 1);
     if (a === "zero") L.step = 0;
     render();
+    if (qChanged) autoZeige();
     if (a === "step" || a === "all"){ const li = body.querySelector(".lst li:last-child"); if (li) li.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
-  $("#lern-tab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; L.tab = b.dataset.v; L.step = 0; render(); body.scrollTop = 0; });
+  $("#lern-tab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; L.tab = b.dataset.v; L.step = 0; render(); autoZeige(); body.scrollTop = 0; });
   const open = () => { const kk = keyOf(current); if (L.id !== current || L.key !== kk){ L.id = current; L.key = kk; L.k = 0; L.step = 0; L.tab = "plen"; }
     const m = mod(L.id); if (m && m.lern) cache = norm(m.lern());
-    box.hidden = false; render(); $("#lern-x").focus(); };
-  const close = () => { box.hidden = true; btn.focus(); };
+    box.hidden = false; render(); autoZeige(); $("#lern-x").focus(); };
+  const close = () => { box.hidden = true; box.classList.remove("dock-plen"); btn.focus(); };
   btn.addEventListener("click", open); $("#lern-x").addEventListener("click", close);
-  box.addEventListener("click", e => { if (e.target === box) close(); });
+  box.addEventListener("click", e => { if (e.target === box && L.tab !== "plen") close(); });
   /* Tasten im Fenster: → / Leertaste nächster Schritt, ← zurück, Esc schließen. Das Thema dahinter bekommt keine Tasten. */
   document.addEventListener("keydown", e => {
     if (box.hidden) return;
     if (e.key === "Escape"){ close(); e.preventDefault(); }
-    else if (!document.body.classList.contains("schueler") && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter"))){
+    else if (!document.body.classList.contains("schueler") && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target.closest && e.target.closest("button,select,input") && (e.key === " " || e.key === "Enter"))){
       if (e.key === "ArrowRight" || e.key === " "){ L.step = Math.min(L.step + 1, stepsOf()); render(); e.preventDefault(); }
       else if (e.key === "ArrowLeft"){ L.step = Math.max(0, L.step - 1); render(); e.preventDefault(); }
     }
