@@ -13,7 +13,7 @@
   --nav:#58a8e2; --nav-ink:#0b1620; --nav-soft:#234a6e;
   --accent:#3ddc84; --accent-ink:#04200f; --accent-soft:rgba(61,220,132,.16);
   --c1:#facc15; --c2:#fb7185; --c3:#60a5fa; --c4:#c084fc; --ref:#7d8b84;
-  --north:#ef4444; --south:#3b82f6; --copper:#c47a35; --field:#cfd8d3;
+  --north:#ef4444; --south:#1e8b4d; --copper:#c47a35; --field:#cfd8d3;
   --radius:6px; --gap:10px; --tap:34px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -114,7 +114,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .magtxt{font-size:26px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}
 .coilbody{fill:#26302c;stroke:#56645d;stroke-width:3}
 .wind{stroke:var(--copper);stroke-linecap:round}
-.cap{stroke:#0d1210;stroke-width:2}
+.cap{stroke:#0c1013;stroke-width:2}
 .shaft{fill:#9aa6a0;stroke:#5d6a64;stroke-width:2}
 .shaftcap{fill:#cfd8d3;stroke:#5d6a64;stroke-width:2}
 .half1{fill:#e0a060;stroke:#6b4421;stroke-width:2}
@@ -129,11 +129,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .battpol{font-size:40px;font-weight:850;fill:var(--text);text-anchor:middle;pointer-events:none}
 .fieldline{fill:none;stroke:var(--field);stroke-width:3;stroke-dasharray:10 9;opacity:.85}
 .fieldarr{fill:var(--field);opacity:.9}
-.carr{fill:var(--c1);stroke:#0d1210;stroke-width:1.5}
-.polelbl{font-size:30px;font-weight:850;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0d1210;stroke-width:5px;pointer-events:none}
+.carr{fill:var(--c1);stroke:#0c1013;stroke-width:1.5}
+.polelbl{font-size:30px;font-weight:850;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0c1013;stroke-width:5px;pointer-events:none}
 .fline{stroke:var(--c4);stroke-width:8;stroke-linecap:round}
 .fhead{fill:var(--c4)}
-.ftxt{font-size:20px;font-weight:750;fill:var(--c4);text-anchor:middle;paint-order:stroke;stroke:#0d1210;stroke-width:5px;pointer-events:none}
+.ftxt{font-size:20px;font-weight:750;fill:var(--c4);text-anchor:middle;paint-order:stroke;stroke:#0c1013;stroke-width:5px;pointer-events:none}
 
 /* Unterer Bereich */
 .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:var(--gap);padding:0 var(--gap) var(--gap)}
@@ -196,8 +196,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
         <rect id="bg" x="0" y="0" width="1100" height="740" fill="transparent"/>
 
         <g class="part" data-part="magnet" id="pMagnet">
-          <path id="magL" d="M120,30 H550 V80 H427 V150 A165,165 0 0,0 437,380 H120 Z" stroke="#0d1210" stroke-width="2"/>
-          <path id="magR" d="M550,30 H980 V380 H663 A165,165 0 0,0 673,150 V80 H550 Z" stroke="#0d1210" stroke-width="2"/>
+          <path id="magL" d="M120,30 H550 V80 H427 V150 A165,165 0 0,0 437,380 H120 Z" stroke="#0c1013" stroke-width="2"/>
+          <path id="magR" d="M550,30 H980 V380 H663 A165,165 0 0,0 673,150 V80 H550 Z" stroke="#0c1013" stroke-width="2"/>
           <text id="magLtxt" class="poletxt" x="265" y="300">N</text>
           <text id="magRtxt" class="poletxt" x="835" y="300">S</text>
           <text class="magtxt" x="550" y="65">Dauermagnet (Stator)</text>
@@ -378,7 +378,7 @@ const NS = "http://www.w3.org/2000/svg";
 const TAU = Math.PI * 2, GAP = 0.22, DAMP = 0.6, SMAX = 7.1;
 const C = {x:550, y:260}, CM = {x:550, y:500}, R1 = {x:550, y:478}, R2 = {x:550, y:540};
 const NF = {1:0.35, 10:0.7, 50:1};
-const COL = {north:"#ef4444", south:"#3b82f6", neutral:"#3a4440"};
+const COL = {north:"#ef4444", south:"#1e8b4d", neutral:"#3a4440"};
 
 /** deutsch: Komma, echtes Minus */
 function fmt(n, d = 2){ if(!isFinite(n)) return "–"; const f = Math.pow(10,d); let r = Math.round(n*f)/f; if(Math.abs(r) < 1e-9) r = 0; return String(r).replace(".", ",").replace("-", "−"); }
@@ -391,7 +391,7 @@ const deg = a => -a * 180 / Math.PI;
 const PARTS = [
   {id:"magnet", fach:"Stator", wort:"Dauermagnet",
    was:["Ein **Dauermagnet** ist immer magnetisch.", "**Stator** heißt: Dieses Teil steht still."],
-   wozu:["Seine Enden heißen **Pole**: Nordpol (rot) und Südpol (blau).", "Er zieht die Pole der Spule an oder stößt sie ab."],
+   wozu:["Seine Enden heißen **Pole**: Nordpol (rot) und Südpol (grün).", "Er zieht die Pole der Spule an oder stößt sie ab."],
    alltag:"Ein Magnet hält Zettel am Kühlschrank fest."},
   {id:"spule", fach:"Rotor", wort:"Spule / Anker",
    was:["Die **Spule** ist ein aufgewickelter Draht.", "**Rotor** heißt: Dieses Teil dreht sich."],
@@ -824,7 +824,7 @@ requestAnimationFrame(frame);
 </script>
 
 <a href="./ph-9-elektromotor-motor-ab.pdf" target="_blank" rel="noopener" style="position:fixed;top:10px;right:10px;z-index:99;padding:8px 14px;border-radius:10px;background:#1f2830;color:#f0f4f8;border:1px solid #42515f;font:700 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">📄 Arbeitsblatt</a>
-<div style="position:fixed;right:10px;bottom:6px;z-index:90;padding:2px 7px;border-radius:999px;background:rgba(21,28,33,.82);color:#b4c2ce;border:1px solid #3e4e5c;font:700 11px ui-monospace,monospace;pointer-events:none">v2.0.185</div>
+<div style="position:fixed;right:10px;bottom:6px;z-index:90;padding:2px 7px;border-radius:999px;background:rgba(21,28,33,.82);color:#b4c2ce;border:1px solid #3e4e5c;font:700 11px ui-monospace,monospace;pointer-events:none">v2.0.186</div>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});</script>
 </body>
 </html>

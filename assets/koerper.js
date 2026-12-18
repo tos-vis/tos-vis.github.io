@@ -221,13 +221,15 @@ const KOERPER = (() => {
       if (s.ends){ [a, b].forEach(p => { ctx.fillStyle = col(s.col, s.alpha ?? 1); ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, 7); ctx.fill(); }); } });
     ctx.restore();
     const labs = (scene.labels || []).concat(segs.filter(s => s.lab).map(s => ({ p: s.lp || mid(s.a, s.b), t: s.lab, col: s.col, dx: s.dx, dy: s.dy, alpha: s.alpha })));
+    const placer = typeof createLabelPlacer === "function" ? createLabelPlacer(W, H, 5) : null;
+    if (placer){ placer.add(W - 210, 0, 210, 58); placer.add(0, H - 56, W, 56); }
     labs.forEach(L => {
       let p3 = L.p;
       if (L.cands){ let best = null, bz = 0.12; L.cands.forEach(c => { const z = C.vdir(c.n).z; if (z > bz){ bz = z; best = c; } }); if (!best) return; p3 = best.p; }
       if (L.n && C.vdir(L.n).z < 0.12) return;
       const p = C.proj(p3); let x = p.x, y = p.y;
       if (L.to){ const q = C.proj(L.to), dx = q.x - x, dy = q.y - y, l = Math.hypot(dx, dy) || 1, k = Math.min(L.inset || 18, l * 0.45); x += dx / l * k; y += dy / l * k; }
-      label(ctx, L.t, x + (L.dx || 0), y + (L.dy || 0), L.col, { size: L.size, W, H, alpha: L.alpha, border: L.border, head: L.head });
+      label(ctx, L.t, x + (L.dx || 0), y + (L.dy || 0), L.col, { size: L.size, W, H, alpha: L.alpha, border: L.border, head: L.head, placer });
     });
     C.P = P;
     return C;
@@ -249,8 +251,10 @@ const KOERPER = (() => {
       parts.forEach(([t, sm]) => { ctx.font = fnt(sz, sm); w += ctx.measureText(t).width; }); return { parts, sz, w }; });
     const px = 7, gap = 3, bw = Math.max(...L.map(l => l.w)) + 2 * px, bh = L.reduce((s, l) => s + l.sz + gap, 0) + 5;
     let lx = x - bw / 2, ly = y - bh / 2;
-    if (o.W){ lx = clamp(lx, 4, o.W - bw - 4); ly = clamp(ly, 4, o.H - bh - 4); }
-    ctx.fillStyle = "rgba(14,17,20,.86)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly, bw, bh, 5); else ctx.rect(lx, ly, bw, bh); ctx.fill();
+    if (o.placer) [lx, ly] = o.placer.place(lx, ly, bw, bh);
+    else if (o.W){ lx = clamp(lx, 4, o.W - bw - 4); ly = clamp(ly, 4, o.H - bh - 4); }
+    ctx.fillStyle = K.tagbg || "rgba(14,17,20,.86)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly, bw, bh, 5); else ctx.rect(lx, ly, bw, bh); ctx.fill();
+    if (typeof window !== "undefined" && Array.isArray(window.__VIS_BBOXES)) window.__VIS_BBOXES.push({ text: String(text), x: lx, y: ly, w: bw, h: bh });
     if (o.border){ ctx.strokeStyle = col(c || "text", 0.9); ctx.lineWidth = 2; ctx.stroke(); }
     ctx.fillStyle = col(c || "text"); ctx.textBaseline = "middle"; ctx.textAlign = "left";
     let cy = ly + 4;
@@ -1365,7 +1369,7 @@ const KOERPER = (() => {
       ch = { pyr: Math.max(d.a, d.a / 2 + 2 * d.h), keg: d.r + 2 * d.h, zyl: 2 * d.r + 2 * d.h, qua: 2 * d.c + d.b, pri: d.b + 2 * d.h }[T.k];
     const s = Math.max(6, Math.min((W - 30) / (cw + 8), (H - 30) / (ch + 6)));
     const cols = Math.floor(W / s), rows = Math.floor(H / s), ox = (W - cols * s) / 2, oy = (H - rows * s) / 2;
-    ctx.save(); ctx.fillStyle = "#18211d"; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = K.bg || "#0c1013"; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i <= cols; i++){ const x = Math.round(ox + i * s) + .5; ctx.moveTo(x, oy); ctx.lineTo(x, oy + rows * s); }
     for (let j = 0; j <= rows; j++){ const y = Math.round(oy + j * s) + .5; ctx.moveTo(ox, y); ctx.lineTo(ox + cols * s, y); }
@@ -1498,8 +1502,8 @@ const KOERPER = (() => {
       const hollow = pyramid(base.map(([x, z]) => [x, z]), -h); hollow.V.forEach(P => P.y += a); hollow.F.shift();
       polys.push(...tag(solidPolys(hollow, { col: "c1", alpha: 0.55 }), I.M));
       if (p > 0.01){ const pyr = pyramid(base, -h); pyr.V.forEach(P => P.y += a + up); polys.push(...tag(solidPolys(pyr, { col: "c2", alpha: 0.5 }), I.P)); labels.push({ p: v3(0, a + up - h / 2, 0), t: "herausgearbeitete Pyramide", col: "c2", size: 17, dy: -10 }); }
-      if (lab){ labels.push(partLabel(Qc, v3(0, a / 2, 0), ft(I.Q), "c3")); labels.push({ p: v3(0, a - h * 0.35, 0), t: `M_P: 4 Dreiecke\n${nums ? calcNum(I.M.calc[1]) : I.M.calc[1].f}`, col: "c1", size: 16, border: true, head: true, dy: 28 }); }
-      segs.push({ a: v3(-a / 2, 0, a / 2), b: v3(a / 2, 0, a / 2), col: "c3", w: 4, lab: "a", val: a }, { a: v3(0, a, 0), b: v3(0, a - h, 0), col: "c2", w: 4, lab: "h", val: v.h, dash: [8, 6] });
+      if (lab){ labels.push(partLabel(Qc, v3(0, a / 2, 0), ft(I.Q), "c3")); labels.push({ p: v3(0, a - h * 0.35, 0), t: `M_P: 4 Dreiecke\n${nums ? calcNum(I.M.calc[1]) : I.M.calc[1].f}`, col: "c1", size: 16, border: true, head: true, dy: 40 }); }
+      segs.push({ a: v3(-a / 2, 0, a / 2), b: v3(a / 2, 0, a / 2), col: "c3", w: 4, lab: "a", val: a }, { a: v3(0, a, 0), b: v3(0, a - h, 0), col: "c2", w: 4, lab: "h", val: v.h, dx: -28, dy: -18, dash: [8, 6] });
     } else if (key === "qp"){
       const a = v.a, h1 = v["h₁"], h2 = v["h₂"], base = ngon(4, a / Math.SQRT2, Math.PI / 4), up = lift * h2 * 0.9;
       const qd = prism(base, h1), Qq = solidPolys(qd, { col: "accent", alpha: 0.42 });

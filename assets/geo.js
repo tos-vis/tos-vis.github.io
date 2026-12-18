@@ -17,6 +17,13 @@ function art(rows, ox, oy){ const s = new Set(); rows.forEach((r, k) => [...r].f
 function makeGrid(cfg){
   const G = { cols: cfg.cols, rows: cfg.rows, s: 1, ox: 0, oy: 0, padL: cfg.padL || 0, padB: cfg.padB || 0, padR: cfg.padR || 0 };
   G.fit = (W, H) => {
+    G.W = W; G.H = H;
+    G.placer = typeof createLabelPlacer === "function" ? createLabelPlacer(W, H, 6) : null;
+    if (G.placer && G.S && typeof G.S.safe === "function"){
+      const sf = G.S.safe();
+      if (sf.top > 12) G.placer.add(0, 0, W, sf.top);
+      if (sf.bottom > 12) G.placer.add(0, H - sf.bottom, W, sf.bottom);
+    }
     const avW = W - 24 - G.padL - G.padR, avH = H - 64 - G.padB;
     G.s = Math.max(4, Math.min(avW / G.cols, avH / G.rows));
     G.ox = G.padL + (W - G.padL - G.padR - G.cols * G.s) / 2;
@@ -32,8 +39,8 @@ function makeGrid(cfg){
   G.ix = px => (px - G.ox) / G.s; G.iy = py => (G.oy - py) / G.s;
   const box = () => [G.X(G.x0), G.Y(G.y1), (G.x1 - G.x0) * G.s, (G.y1 - G.y0) * G.s];
   G.paper = ctx => {
-    ctx.save(); ctx.fillStyle = "#18211d"; ctx.fillRect(...box());
-    ctx.strokeStyle = "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.save(); ctx.fillStyle = K.bg || "#0c1013"; ctx.fillRect(...box());
+    ctx.strokeStyle = K.grid || "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = G.x0; i <= G.x1; i++){ const x = Math.round(G.X(i)) + .5; ctx.moveTo(x, G.Y(G.y0)); ctx.lineTo(x, G.Y(G.y1)); }
     for (let j = G.y0; j <= G.y1; j++){ const y = Math.round(G.Y(j)) + .5; ctx.moveTo(G.X(G.x0), y); ctx.lineTo(G.X(G.x1), y); }
     ctx.stroke(); ctx.strokeStyle = K.line; ctx.lineWidth = 2; ctx.strokeRect(...box()); ctx.restore();
@@ -53,9 +60,9 @@ function makeGrid(cfg){
     if (o.drag){ ctx.fillStyle = "rgba(61,220,132,.16)"; ctx.beginPath(); ctx.arc(x, y, Math.max(16, G.s * 0.75), 0, 7); ctx.fill(); }
     ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
     ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke(); ctx.restore();
-    if (name) tag(ctx, name, x + (o.dx ?? 16), y + (o.dy ?? -18), col, { size: clamp(G.s * 0.75, 15, 24), align: "left", W: 1e5, H: 1e5 });
+    if (name) tag(ctx, name, x + (o.dx ?? 16), y + (o.dy ?? -18), col, { size: clamp(G.s * 0.75, 15, 24), align: "left", W: G.W, H: G.H, placer: o.placer !== undefined ? o.placer : G.placer });
   };
-  G.txt = (ctx, t, p, col, o = {}) => tag(ctx, t, G.X(p.x) + (o.dx || 0), G.Y(p.y) + (o.dy || 0), col, { size: o.size || clamp(G.s * 0.68, 14, 22), align: o.align || "center", W: 1e5, H: 1e5, bg: o.bg });
+  G.txt = (ctx, t, p, col, o = {}) => tag(ctx, t, G.X(p.x) + (o.dx || 0), G.Y(p.y) + (o.dy || 0), col, { size: o.size || clamp(G.s * 0.68, 14, 22), align: o.align || "center", W: G.W, H: G.H, placer: o.placer !== undefined ? o.placer : G.placer, bg: o.bg });
   /** rechter Winkel bei p zwischen Richtungen u und v */
   G.ra = (ctx, p, u, v, col = K.c1) => {
     const k = 0.9, a = V.add(p, V.mul(V.unit(u), k)), b = V.add(p, V.mul(V.unit(v), k)), c = V.add(a, V.mul(V.unit(v), k));
@@ -107,7 +114,7 @@ function geoTopic(cfg){
     if (T.mode === "ent") cfg.draw(ctx, G, T); else cfg.tasks[T.task].draw(ctx, G, T.step, T);
     ctx.restore();
   });
-  T.S = S; T.G = G;
+  T.S = S; T.G = G; G.S = S;
   T.update = () => { if (cfg.panel) cfg.panel(T); S.draw(); };
   T.prog = () => T.anim ? clamp((performance.now() - T.anim.t0) / T.anim.dur, 0, 1) : 1;
   T.animate = (dur, done) => { T.anim = { t0: performance.now(), dur }; const loop = () => { S.draw(); if (T.anim && performance.now() - T.anim.t0 < dur) requestAnimationFrame(loop); else { T.anim = null; if (done) done(); S.draw(); } }; requestAnimationFrame(loop); };
