@@ -174,13 +174,23 @@ const KOERPER = (() => {
   const hex = h => { h = h.replace("#", ""); if (h.length === 3) h = [...h].map(c => c + c).join(""); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
   const col = (key, a = 1, b = 1) => { const c = hex(K[key] || key); return `rgba(${c.map(v => Math.round(clamp(v * b, 0, 255))).join(",")},${a})`; };
   const LIGHT = nrm(v3(-0.35, 0.6, 0.75));
-  /** Kamera: Drehung um y (yaw), Neigung (pitch); passt alles ins Bild */
+  /** Kamera: Drehung um y (yaw), Neigung (pitch), Zoom; passt alles ins Bild */
+  function floorLines(R, y = 0, a = 1){
+    const n = 3, step = R * 0.45, span = n * step, out = [];
+    for (let i = -n; i <= n; i++){
+      const k = i * step;
+      out.push({ pts: [v3(-span, y, k), v3(span, y, k)], col: "text", w: 1, a: (i === 0 ? 0.16 : 0.08) * a });
+      out.push({ pts: [v3(k, y, -span), v3(k, y, span)], col: "text", w: 1, a: (i === 0 ? 0.16 : 0.08) * a });
+    }
+    return out;
+  }
   function camera(W, H, cam, pts, pad = 0.86){
     let mn = v3(1e9, 1e9, 1e9), mx = v3(-1e9, -1e9, -1e9);
     pts.forEach(p => { mn = v3(Math.min(mn.x, p.x), Math.min(mn.y, p.y), Math.min(mn.z, p.z)); mx = v3(Math.max(mx.x, p.x), Math.max(mx.y, p.y), Math.max(mx.z, p.z)); });
     const c = cam.center || mid(mn, mx); let R = 0; pts.forEach(p => R = Math.max(R, len(sub(p, c)))); R = cam.R || R || 1;
     const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    const sc = Math.min(W, H - (cam.padB || 0)) * 0.5 * pad / R, Dd = R * 6, ox = W / 2, oy = (H - (cam.padB || 0)) / 2;
+    const zoom = clamp(cam.zoom || 1, 0.65, 1.65);
+    const sc = Math.min(W, H - (cam.padB || 0)) * 0.5 * pad * zoom / R, Dd = R * 6, ox = W / 2, oy = (H - (cam.padB || 0)) / 2;
     const view = p => { const q = sub(p, c), x1 = q.x * cy - q.z * sy, z1 = q.x * sy + q.z * cy; return v3(x1, q.y * cp - z1 * sp, q.y * sp + z1 * cp); };
     const proj = p => { const v = view(p), f = Dd / (Dd - v.z); return { x: ox + v.x * sc * f, y: oy - v.y * sc * f, z: v.z }; };
     const vdir = d => { const x1 = d.x * cy - d.z * sy, z1 = d.x * sy + d.z * cy; return v3(x1, d.y * cp - z1 * sp, d.y * sp + z1 * cp); };
@@ -199,12 +209,19 @@ const KOERPER = (() => {
       return { q, pp, z: pp.reduce((s, p) => s + p.z, 0) / pp.length + (q.dz || 0), l: 0.55 + 0.45 * Math.abs(dot(nv, LIGHT)) };
     }).sort((a, b) => a.z - b.z);
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (scene.floor){
+      scene.floor.forEach(L => {
+        ctx.strokeStyle = col(L.col || "text", L.a ?? 0.1); ctx.lineWidth = L.w || 1;
+        ctx.beginPath(); L.pts.forEach((p, i) => { const s = C.proj(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.stroke();
+      });
+    }
     P.forEach(({ q, pp, l }) => {
       ctx.beginPath(); pp.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
-      const qa = q.hl ? 0.92 : q.a ?? 0.62;
-      ctx.fillStyle = col(q.col, qa, l); ctx.fill();
+      const baseA = q.a ?? 0.62;
+      const qa = q.hl ? 0.92 : q.hov ? Math.min(0.95, baseA + 0.16) : baseA;
+      ctx.fillStyle = col(q.col, qa, q.hov && !q.hl ? Math.min(1.2, l + 0.08) : l); ctx.fill();
       if (q.smooth){ ctx.strokeStyle = col(q.col, qa, l); ctx.lineWidth = 0.8; ctx.stroke(); }
-      if (q.e){ ctx.strokeStyle = q.sc || col(q.col, q.ea ?? 1, 1.25); ctx.lineWidth = q.lw || 2.5;
+      if (q.e){ ctx.strokeStyle = q.sc || col(q.col, q.ea ?? 1, 1.25); ctx.lineWidth = (q.lw || 2.5) + (q.hov && !q.hl ? 1.2 : 0);
         q.e.forEach((on, i) => { if (!on) return; const a = pp[i], b = pp[(i + 1) % pp.length]; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }); }
     });
     (scene.lines || []).forEach(L => { ctx.strokeStyle = col(L.col, L.a ?? 1); ctx.lineWidth = L.w || 2.5; ctx.setLineDash(L.dash || []);
@@ -222,7 +239,10 @@ const KOERPER = (() => {
     ctx.restore();
     const labs = (scene.labels || []).concat(segs.filter(s => s.lab).map(s => ({ p: s.lp || mid(s.a, s.b), t: s.lab, col: s.col, dx: s.dx, dy: s.dy, alpha: s.alpha })));
     const placer = typeof createLabelPlacer === "function" ? createLabelPlacer(W, H, 5) : null;
-    if (placer){ placer.add(W - 210, 0, 210, 58); placer.add(0, H - 56, W, 56); }
+    if (placer){
+      placer.add(W - 210, 0, 210, 58); placer.add(0, H - 56, W, 56);
+      if (scene.reserveBL) placer.add(0, H - 220, 265, 165);
+    }
     labs.forEach(L => {
       let p3 = L.p;
       if (L.cands){ let best = null, bz = 0.12; L.cands.forEach(c => { const z = C.vdir(c.n).z; if (z > bz){ bz = z; best = c; } }); if (!best) return; p3 = best.p; }
@@ -417,21 +437,29 @@ const KOERPER = (() => {
     ] };
 
   /* ---------- Rechenweg und Ergebnis als HTML ---------- */
+  const FINAL_KEYS = new Set(["O", "V"]);
+  const MID_KEYS = new Set(["hs", "s", "G", "M", "c", "u", "d", "al"]);
   function wegHTML(def, R, u, onlyComputed = true){
     const order = Object.keys(def.vars);
     const geg = order.filter(k => R.from[k] === "geg").map(k => `${def.vars[k].t} = ${fmtD(R.v[k], def.vars[k].d)} ${unitOf(def.vars[k].d, u)}`).join("; ");
     let h = `<div class="kgeg"><b>Gegeben:</b> ${geg || "–"}</div>`;
     R.blocks.forEach(b => {
       const V = def.vars[b.z];
-      h += `<div class="kblk"><h4>${V.n} ${V.t}</h4>${b.lines.map(l => `<div class="m">${l}</div>`).join("")}</div>`;
+      const isFinal = FINAL_KEYS.has(b.z) || !MID_KEYS.has(b.z);
+      const lastCls = isFinal ? "kres-final" : "kres-mid";
+      h += `<div class="kblk"><h4>${V.n} ${V.t}</h4>${b.lines.map((l, i) => `<div class="m${i === b.lines.length - 1 ? " " + lastCls : ""}">${l}</div>`).join("")}</div>`;
     });
     const sätze = R.blocks.filter(b => ["O", "V", "M", "G"].includes(b.z) || !onlyComputed).map(b => { const V = def.vars[b.z]; return `${V.t} beträgt ${fmtD(R.v[b.z], V.d)}${V.d ? " " : ""}${unitOf(V.d, u)}.`; });
     if (sätze.length) h += `<div class="ksatz">${sätze.join("<br>")}</div>`;
     return h;
   }
   function resHTML(def, R, u, keys){
-    return (keys || Object.keys(def.vars)).filter(k => k in R.v).map(k => { const V = def.vars[k];
-      return res(col(V.col), `${V.n}${R.from[k] === "geg" ? " (gegeben)" : ""}`, `${V.t} ${R.approx[k] ? "≈" : "="} ${fmtD(R.v[k], V.d)}${V.d ? " " : ""}${unitOf(V.d, u)}`); }).join("");
+    return (keys || Object.keys(def.vars)).filter(k => k in R.v).map(k => {
+      const V = def.vars[k], isGeg = R.from[k] === "geg";
+      const cls = isGeg ? "is-geg" : (FINAL_KEYS.has(k) || !MID_KEYS.has(k) ? "is-final" : "is-mid");
+      const html = res(col(V.col), `${V.n}${isGeg ? " (gegeben)" : ""}`, `${V.t} ${R.approx[k] ? "≈" : "="} ${fmtD(R.v[k], V.d)}${V.d ? " " : ""}${unitOf(V.d, u)}`);
+      return html.replace('class="res"', `class="res ${cls}"`);
+    }).join("");
   }
 
   /* ================= Flächen-Steckbrief (Popup beim Antippen einer Fläche) =================
@@ -454,7 +482,7 @@ const KOERPER = (() => {
   /* ---------- Zeichnung der einzelnen Fläche (SVG, wahre Form) ---------- */
   function svgT(x, y, t, c, o = {}){
     const parts = subParts(String(t)).map(([s, sm]) => sm ? `<tspan font-size="${Math.round((o.size || 26) * 0.68)}" dy="6">${s}</tspan><tspan dy="-6"></tspan>` : s).join("");
-    return `<text x="${x}" y="${y}" fill="${col(c)}" font-size="${o.size || 26}" font-weight="750" text-anchor="${o.anchor || "middle"}" dominant-baseline="middle" paint-order="stroke" stroke="#0e1114" stroke-width="6" stroke-linejoin="round">${parts}</text>`;
+    return `<text x="${x}" y="${y}" fill="${col(c)}" font-size="${o.size || 26}" font-weight="750" text-anchor="${o.anchor || "middle"}" dominant-baseline="middle" paint-order="stroke" stroke="${K.bg || "#0e1114"}" stroke-width="6" stroke-linejoin="round">${parts}</text>`;
   }
   function figSVG(F, nums, c){
     const W = 520, Hh = 330, out = [];
@@ -541,7 +569,18 @@ const KOERPER = (() => {
     sec.innerHTML = `<div class="layout">
       <div class="card stage"><canvas aria-label="${cfg.title}"></canvas>
         <div class="kcap" aria-live="polite"></div>
-        ${cfg.flat ? "" : `<div class="overlay"><button class="btn kbtn knumb" data-k="num" aria-pressed="false" title="Zahlen für die Buchstaben einsetzen">🔢 <span class="kxl">Zahlen einsetzen</span></button><button class="btn kbtn" data-k="rot" aria-pressed="false" title="Körper langsam drehen">⟳ <span class="kxl">Drehen</span></button><button class="btn kbtn" data-k="home" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">⌂</button></div>`}
+        <div class="kpyth" hidden role="button" tabindex="0" aria-label="Pythagoras-Dreieck vergrößern"></div>
+        <div class="khint" hidden></div>
+        ${cfg.flat ? "" : `<div class="overlay">
+          <div class="kcam" role="group" aria-label="Kamera-Ansicht">
+            <button class="btn kbtn" data-k="v3d" aria-pressed="true" title="Schräge 3D-Ansicht">3D</button>
+            <button class="btn kbtn" data-k="vfront" aria-pressed="false" title="Ansicht von vorne">Vorne</button>
+            <button class="btn kbtn" data-k="vtop" aria-pressed="false" title="Ansicht von oben">Oben</button>
+          </div>
+          <button class="btn kbtn knumb" data-k="num" aria-pressed="false" title="Zahlen für die Buchstaben einsetzen">🔢 <span class="kxl">Zahlen einsetzen</span></button>
+          <button class="btn kbtn" data-k="rot" aria-pressed="false" title="Körper langsam drehen">⟳ <span class="kxl">Drehen</span></button>
+          <button class="btn kbtn" data-k="home" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">⌂</button>
+        </div>`}
         <div class="chips"></div></div>
       <aside class="card panel">
         <div class="phead"><h2>${cfg.title}</h2><div class="sub">${cfg.sub}</div></div>
@@ -551,14 +590,33 @@ const KOERPER = (() => {
       </aside></div>`;
     $("main").appendChild(sec);
     const q = s => sec.querySelector(s);
-    const T = { id: cfg.id, cfg, sec, q, mode: modes[0], cam: { yaw: -0.62, pitch: 0.42 }, auto: false, anim: null, chips: Object.assign({}, cfg.chipsOn || {}), visible: false, nums: false, selKey: null };
+    const T = { id: cfg.id, cfg, sec, q, mode: modes[0], cam: { yaw: -0.62, pitch: 0.42, zoom: 1 }, camTarget: null, hoverKey: null, auto: false, anim: null, chips: Object.assign({}, cfg.chipsOn || {}), visible: false, nums: false, selKey: null };
     /** Zahlen statt Buchstaben (Knopf im Bild und im Popup) */
     T.setNums = v => { T.nums = !!v; const b = q('[data-k="num"]'); if (b) b.setAttribute("aria-pressed", T.nums); T.update(); };
     T.pane = m => q(`.kpane[data-p="${m}"]`);
     T.cap = html => { q(".kcap").innerHTML = html || ""; q(".kcap").hidden = !html; };
+    const syncCamBtns = preset => {
+      ["v3d", "vfront", "vtop"].forEach(k => {
+        const b = q(`[data-k="${k}"]`);
+        if (b) b.setAttribute("aria-pressed", String(k === preset));
+      });
+    };
+    T.setView = preset => {
+      const map = {
+        "3d": { yaw: -0.62, pitch: 0.42, zoom: 1 },
+        "front": { yaw: 0, pitch: 0.08, zoom: 1 },
+        "top": { yaw: -0.62, pitch: 1.38, zoom: 1 },
+      };
+      const target = map[preset] || map["3d"];
+      T.auto = false;
+      const rb = q('[data-k="rot"]'); if (rb) rb.setAttribute("aria-pressed", "false");
+      T.camTarget = Object.assign({}, target);
+      syncCamBtns(preset === "front" ? "vfront" : preset === "top" ? "vtop" : "v3d");
+      T.kick();
+    };
     const S = Stage(cfg.id, (ctx, W, H) => { T.W = W; T.H = H; cfg.draw(ctx, W, H, T); });
     T.S = S; T.draw = () => S.draw();
-    /* Ablauf: Animationen (Phase) und Drehen */
+    /* Ablauf: Animationen (Phase), weiche Kamera-Übergänge und Drehen */
     let raf = 0, last = 0;
     const loop = now => {
       raf = 0; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
@@ -566,31 +624,86 @@ const KOERPER = (() => {
       let more = false;
       if (T.anim){ const a = T.anim, s = a.speed * dt, d = a.to - a.get();
         if (Math.abs(d) <= s){ a.set(a.to); T.anim = null; if (a.done) a.done(); } else { a.set(a.get() + Math.sign(d) * s); more = true; } }
+      if (T.camTarget){
+        const k = 1 - Math.exp(-9 * dt), ct = T.camTarget;
+        const dy = ct.yaw - T.cam.yaw, dp = ct.pitch - T.cam.pitch, dz = ct.zoom - (T.cam.zoom || 1);
+        if (Math.abs(dy) < 0.004 && Math.abs(dp) < 0.004 && Math.abs(dz) < 0.004){
+          T.cam.yaw = ct.yaw; T.cam.pitch = ct.pitch; T.cam.zoom = ct.zoom; T.camTarget = null;
+        } else {
+          T.cam.yaw += dy * k; T.cam.pitch += dp * k; T.cam.zoom = (T.cam.zoom || 1) + dz * k; more = true;
+        }
+      }
       if (T.auto){ T.cam.yaw += dt * 0.5; more = true; }
       T.update(true);
-      if (more || T.anim) raf = requestAnimationFrame(loop); else last = 0;
+      if (more || T.anim || T.camTarget) raf = requestAnimationFrame(loop); else last = 0;
     };
     T.kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
     /** Wert weich zu einem Ziel bewegen */
     T.animate = (get, set, to, speed, done) => { T.anim = { get, set, to, speed, done }; T.kick(); };
     T.stop = () => { T.anim = null; if (T._sbTimer){ clearTimeout(T._sbTimer); T._sbTimer = 0; } if (T._sbPlay){ T._sbPlay(false); } $$(".pbtn.play", sec).forEach(b => b.setAttribute("aria-pressed", "false")); };
     T.update = (fromLoop) => { if (cfg.update) cfg.update(T, fromLoop); S.draw(); };
-    /* Ansicht drehen mit Finger/Maus */
+    /* Ansicht drehen, zoomen und Flächen-Hover */
     if (!cfg.flat){
       let drag = null;
-      S.cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: T.cam.yaw, pitch: T.cam.pitch, moved: 0 }; S.cv.setPointerCapture(e.pointerId); });
-      S.cv.addEventListener("pointermove", e => { if (!drag) return; drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+      const hintEl = q(".khint");
+      const setHint = fi => {
+        if (!hintEl) return;
+        if (fi && fi.name){ hintEl.textContent = `👆 ${fi.name} · antippen für Formel`; hintEl.hidden = false; }
+        else hintEl.hidden = true;
+      };
+      S.cv.addEventListener("pointerdown", e => {
+        drag = { x: e.clientX, y: e.clientY, yaw: T.cam.yaw, pitch: T.cam.pitch, moved: 0 };
+        T.camTarget = null;
+        S.cv.classList.add("is-drag");
+        setHint(null);
+        S.cv.setPointerCapture(e.pointerId);
+      });
+      S.cv.addEventListener("pointermove", e => {
+        const r = S.cv.getBoundingClientRect();
+        if (!drag){
+          const hit = hitPoly(T.C, e.clientX - r.left, e.clientY - r.top);
+          const hk = hit && hit.fi ? hit.fi.key : null;
+          S.cv.classList.toggle("is-hit", !!hk);
+          setHint(hk ? hit.fi : null);
+          if (hk !== T.hoverKey){ T.hoverKey = hk; S.draw(); }
+          return;
+        }
+        drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
         if (drag.moved < 6) return;
-        T.cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.01; T.cam.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.008, -0.2, 1.45); S.draw(); });
-      S.cv.addEventListener("pointerup", e => { const d = drag; drag = null; if (!d || d.moved >= 6) return;
+        syncCamBtns(null);
+        T.cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+        T.cam.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.008, -0.2, 1.45);
+        S.draw();
+      });
+      S.cv.addEventListener("pointerup", e => {
+        const d = drag; drag = null;
+        S.cv.classList.remove("is-drag");
+        if (!d || d.moved >= 6) return;
         /* Antippen ohne Ziehen: Fläche öffnen */
         const r = S.cv.getBoundingClientRect(), hit = hitPoly(T.C, e.clientX - r.left, e.clientY - r.top);
-        if (hit) openInfo(T, hit.fi); });
-      S.cv.addEventListener("pointercancel", () => drag = null);
+        if (hit) openInfo(T, hit.fi);
+      });
+      S.cv.addEventListener("pointercancel", () => { drag = null; S.cv.classList.remove("is-drag"); });
+      S.cv.addEventListener("pointerleave", () => {
+        S.cv.classList.remove("is-hit");
+        setHint(null);
+        if (T.hoverKey){ T.hoverKey = null; S.draw(); }
+      });
+      S.cv.addEventListener("wheel", e => {
+        e.preventDefault();
+        T.camTarget = null;
+        const f = e.deltaY < 0 ? 1.08 : 0.92;
+        T.cam.zoom = clamp((T.cam.zoom || 1) * f, 0.65, 1.65);
+        S.draw();
+      }, { passive: false });
       q(".overlay").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return;
-        if (b.dataset.k === "num") T.setNums(!T.nums);
-        else if (b.dataset.k === "rot"){ T.auto = !T.auto; b.setAttribute("aria-pressed", T.auto); T.kick(); }
-        else { T.cam.yaw = -0.62; T.cam.pitch = 0.42; T.auto = false; q('[data-k="rot"]').setAttribute("aria-pressed", "false"); S.draw(); } });
+        const k = b.dataset.k;
+        if (k === "num") T.setNums(!T.nums);
+        else if (k === "rot"){ T.auto = !T.auto; T.camTarget = null; b.setAttribute("aria-pressed", T.auto); T.kick(); }
+        else if (k === "v3d") T.setView("3d");
+        else if (k === "vfront") T.setView("front");
+        else if (k === "vtop") T.setView("top");
+        else T.setView("3d"); });
     }
     /* Modus */
     T.setMode = m => {
@@ -677,7 +790,7 @@ const KOERPER = (() => {
   function calcUI(T, host, o){
     const st = { unit: "cm" };
     host.innerHTML = ""; const box = document.createElement("div"); box.className = "kcalc"; host.appendChild(box);
-    box.innerHTML = `<div class="hnote">🧮 Trage <b>nur die gegebenen Werte</b> ein. Leere Felder werden berechnet – mit Rechenweg.</div>
+    box.innerHTML = `<div class="hnote">🧮 Trage ein, was <b>gegeben</b> ist. Leere Felder werden berechnet.</div>
       ${o.top || ""}
       <div class="row"><div class="fld"><label>Einheit</label><select class="kunit">${["mm", "cm", "dm", "m"].map(u => `<option ${u === "cm" ? "selected" : ""}>${u}</option>`).join("")}</select></div>
       <div class="fld"><label>&nbsp;</label><button class="btn wide kclr">↺ Alles leeren</button></div></div>
@@ -693,7 +806,7 @@ const KOERPER = (() => {
       units();
     };
     const units = () => $$(".ku", box).forEach(s => s.textContent = "(" + unitOf(+s.dataset.d, st.unit) + ")");
-    const read = () => { const g = {}; $$(".kin input", box).forEach(i => { const s = i.value.trim().replace(",", ".").replace("−", "-"); if (s !== ""){ const x = Number(s); g[i.dataset.k] = x; i.classList.toggle("bad", !(x > 0)); } else i.classList.remove("bad"); }); return g; };
+    const read = () => { const g = {}; $$(".kin input", box).forEach(i => { const s = i.value.trim().replace(",", ".").replace("−", "-"); if (s !== ""){ const x = Number(s); g[i.dataset.k] = x; i.classList.toggle("bad", !(x > 0)); i.classList.toggle("is-geg", x > 0); } else { i.classList.remove("bad"); i.classList.remove("is-geg"); } }); return g; };
     const run = () => {
       const def = o.def(), g = read(), bad = Object.keys(g).filter(k => !(g[k] > 0));
       bad.forEach(k => delete g[k]);
@@ -703,7 +816,7 @@ const KOERPER = (() => {
       if (bad.length) warn.push("Bitte nur positive Zahlen eintragen.");
       warn.push(...R.warn);
       const missing = Object.keys(def.vars).filter(k => !(k in R.v));
-      if (!Object.keys(g).length) warn.push("Noch nichts eingetragen. Tippe zum Beispiel auf ein Beispiel unten.");
+      if (!Object.keys(g).length) warn.push("Noch nichts eingetragen. Tippe auf ein Beispiel unten.");
       else if (missing.length) warn.push(`Für ${missing.map(k => def.vars[k].t).join(", ")} fehlen Angaben. ${o.need || ""}`);
       box.querySelector(".kwarn").innerHTML = warn.join("<br>");
       const ok = R.blocks.length && !R.invalid;
@@ -713,8 +826,9 @@ const KOERPER = (() => {
       T.calc = R; if (o.onResult && !R.invalid) o.onResult(R); T.update();
     };
     box.addEventListener("input", e => { if (e.target.matches(".kin input")) run(); });
+    box.addEventListener("focusin", e => { if (e.target.matches(".kin input") && o.onFocus) o.onFocus(e.target.dataset.k); });
     box.querySelector(".kunit").addEventListener("change", e => { st.unit = e.target.value; units(); run(); });
-    box.querySelector(".kclr").addEventListener("click", () => { $$(".kin input", box).forEach(i => i.value = ""); run(); });
+    box.querySelector(".kclr").addEventListener("click", () => { $$(".kin input", box).forEach(i => { i.value = ""; i.classList.remove("is-geg", "bad"); }); run(); });
     box.querySelector(".kbsp").addEventListener("click", e => { const b = e.target.closest("[data-bsp]"); if (b) set(o.examples[+b.dataset.bsp].v); });
     const set = (vals, unit) => { if (unit){ st.unit = unit; box.querySelector(".kunit").value = unit; units(); }
       $$(".kin input", box).forEach(i => i.value = i.dataset.k in vals ? String(vals[i.dataset.k]).replace(".", ",") : ""); run(); };
@@ -728,6 +842,7 @@ const KOERPER = (() => {
   const sqName = (x, y) => Math.abs(x - y) < 1e-9 ? "Quadrat" : "Rechteck";
   const PI = Math.PI;
   SHAPES.pyramide = { def: DEF.pyramide, dims: [{ k: "a", min: 1, max: 10, step: 0.5, def: 4, col: "c3" }, { k: "h", min: 1, max: 12, step: 0.5, def: 6, col: "c2" }],
+    presets: [{ l: "📗 Buch", v: { a: 4, h: 6 } }, { l: "🏜️ Cheops", v: { a: 8, h: 5 } }, { l: "⛺ Zelt", v: { a: 5, h: 7 } }, { l: "💎 Spitz", v: { a: 3, h: 9 } }],
     given: d => ({ a: d.a, h: d.h }), fromCalc: v => ("a" in v && "h" in v) ? { a: v.a, h: v.h } : null,
     base: d => ngon(4, d.a / Math.SQRT2, Math.PI / 4), H: d => d.h, apex: true, kind: "Pyramide", ref: "Prisma",
     build(d){ return pyramid(this.base(d), d.h); },
@@ -745,11 +860,22 @@ const KOERPER = (() => {
       const E = polys[0].pts, frontTri = polys.find(q => q.g === "M0") || polys[1], v = T.R.v;
       if (T.chips.a !== false) out.segs.push({ a: E[0], b: E[1], col: "c3", w: 5, lab: "a", val: v.a, dy: 22 });
       if (T.chips.hs && p > 1.4){ const m = mid(frontTri.pts[0], frontTri.pts[1]); out.segs.push({ a: m, b: frontTri.pts[2], col: "c1", w: 4, lab: "h_s", val: v.hs, lp: lerp3(m, frontTri.pts[2], 0.72) }); }
-      if (T.chips.s && p > 1.9){ out.segs.push({ a: frontTri.pts[1], b: frontTri.pts[2], col: "c4", w: 5, lab: "s", val: v.s, alpha: inside }); }
+      if ((T.chips.s || T.chips.tri2) && p > 1.9){ out.segs.push({ a: frontTri.pts[1], b: frontTri.pts[2], col: "c4", w: 5, lab: "s", val: v.s, alpha: inside }); }
       if (inside > 0){
         const top = v3(0, h, 0), base = v3(0, 0, 0), em = mid(frontTri.pts[0], frontTri.pts[1]);
-        if (T.chips.h){ out.segs.push({ a: base, b: top, col: "c2", w: 4, lab: "h", val: v.h, dash: [10, 7], alpha: inside }); out.ra.push({ c: base, p: top, q: em, col: "c2" }); }
-        if (T.chips.tri){ out.tris.push({ pts: [base, em, top], col: "c1", a: 0.32 * inside }); out.segs.push({ a: base, b: em, col: "c1", w: 3, dash: [6, 5], lab: "a/2", val: v.a / 2, alpha: inside }); }
+        if (T.chips.h || T.chips.tri){ out.segs.push({ a: base, b: top, col: "c2", w: 4, lab: "h", val: v.h, dash: [10, 7], alpha: inside }); out.ra.push({ c: base, p: top, q: em, col: "c2" }); }
+        if (T.chips.tri){
+          out.tris.push({ pts: [base, em, top], col: "c1", a: 0.36 * inside });
+          out.segs.push({ a: base, b: em, col: "c1", w: 3.5, dash: [6, 5], lab: "a/2", val: v.a / 2, alpha: inside });
+          out.segs.push({ a: em, b: top, col: "c1", w: 4.5, alpha: inside });
+        }
+        if (T.chips.tri2){
+          const c1 = frontTri.pts[1];
+          out.tris.push({ pts: [em, c1, top], col: "c4", a: 0.34 * inside });
+          out.segs.push({ a: em, b: c1, col: "c3", w: 4, lab: "a/2", val: v.a / 2, alpha: inside, dy: 16 });
+          out.segs.push({ a: em, b: top, col: "c1", w: 4.5, lab: "h_s", val: v.hs, alpha: inside });
+          out.ra.push({ c: em, p: top, q: c1, col: "c4" });
+        }
       }
       return out;
     },
@@ -761,6 +887,7 @@ const KOERPER = (() => {
     need: "Gib zum Beispiel a und h ein.",
   };
   SHAPES.kegel = { def: DEF.kegel, dims: [{ k: "r", min: 1, max: 8, step: 0.5, def: 2, col: "c4" }, { k: "h", min: 1, max: 12, step: 0.5, def: 5, col: "c2" }],
+    presets: [{ l: "📗 Buch", v: { r: 2, h: 5 } }, { l: "🍦 Eistüte", v: { r: 2.5, h: 10 } }, { l: "🚧 Pylone", v: { r: 3, h: 7 } }, { l: "🎉 Partyhut", v: { r: 4, h: 9 } }],
     given: d => ({ r: d.r, h: d.h }), fromCalc: v => ("r" in v && "h" in v) ? { r: v.r, h: v.h } : null,
     base: d => ngon(NR, d.r, Math.PI / 2), H: d => d.h, apex: true, round: true, kind: "Kegel", ref: "Zylinder",
     build(d){ return pyramid(this.base(d), d.h, { round: true }); },
@@ -777,13 +904,13 @@ const KOERPER = (() => {
     measures(d, T, p, polys){
       const out = { segs: [], ra: [], tris: [] }, inside = ease((p - 1.85) / 0.15), h = d.h, v = T.R.v;
       const tri0 = polys[1], apex = tri0.pts[2], rim = tri0.pts[0];
-      if (T.chips.s && p > 1.4) out.segs.push({ a: rim, b: apex, col: "c1", w: 5, lab: "s", val: v.s, lp: lerp3(rim, apex, 0.6) });
+      if ((T.chips.s || T.chips.tri) && p > 1.4) out.segs.push({ a: rim, b: apex, col: "c1", w: 5, lab: "s", val: v.s, lp: lerp3(rim, apex, 0.6) });
       const C0 = avg(polys[0].pts);
-      if (T.chips.r && p > 1.4) out.segs.push({ a: C0, b: rim, col: "c4", w: 4, lab: "r", val: v.r });
+      if ((T.chips.r || T.chips.tri) && p > 1.4) out.segs.push({ a: C0, b: rim, col: "c4", w: 4, lab: "r", val: v.r });
       if (inside > 0){
         const top = v3(0, h, 0), base = v3(0, 0, 0);
-        if (T.chips.h){ out.segs.push({ a: base, b: top, col: "c2", w: 4, lab: "h", val: v.h, dash: [10, 7], alpha: inside }); out.ra.push({ c: base, p: top, q: rim, col: "c2" }); }
-        if (T.chips.tri) out.tris.push({ pts: [base, rim, top], col: "c1", a: 0.32 * inside });
+        if (T.chips.h || T.chips.tri){ out.segs.push({ a: base, b: top, col: "c2", w: 4, lab: "h", val: v.h, dash: [10, 7], alpha: inside }); out.ra.push({ c: base, p: top, q: rim, col: "c2" }); }
+        if (T.chips.tri) out.tris.push({ pts: [base, rim, top], col: "c1", a: 0.36 * inside });
       }
       return out;
     },
@@ -795,6 +922,7 @@ const KOERPER = (() => {
     need: "Gib zum Beispiel r und h ein.",
   };
   SHAPES.quader = { def: DEF.quader, dims: [{ k: "a", min: 1, max: 10, step: 0.5, def: 5, col: "c3" }, { k: "b", min: 1, max: 10, step: 0.5, def: 3, col: "c1" }, { k: "c", min: 1, max: 10, step: 0.5, def: 4, col: "c2" }],
+    presets: [{ l: "📗 Buch", v: { a: 5, b: 3, c: 4 } }, { l: "🎲 Würfel", v: { a: 4, b: 4, c: 4 } }, { l: "📦 Karton", v: { a: 8, b: 5, c: 3 } }],
     given: d => ({ a: d.a, b: d.b, c: d.c }), fromCalc: v => ("a" in v && "b" in v && "c" in v) ? { a: v.a, b: v.b, c: v.c } : null,
     base: d => [[d.a / 2, d.b / 2], [-d.a / 2, d.b / 2], [-d.a / 2, -d.b / 2], [d.a / 2, -d.b / 2]], H: d => d.c, kind: "Quader",
     build(d){ return prism(this.base(d), d.c); },
@@ -815,6 +943,7 @@ const KOERPER = (() => {
     need: "Gib drei Werte ein, zum Beispiel a, b und c.",
   };
   SHAPES.prisma = { def: DEF.prisma, dims: [{ k: "a", min: 1, max: 8, step: 0.5, def: 3, col: "c3" }, { k: "b", min: 1, max: 8, step: 0.5, def: 4, col: "c3" }, { k: "h", min: 1, max: 12, step: 0.5, def: 6, col: "c2" }],
+    presets: [{ l: "📗 Buch", v: { a: 3, b: 4, h: 6 } }, { l: "🍫 Toblerone", v: { a: 4, b: 4, h: 9 } }, { l: "🏠 Dach", v: { a: 6, b: 4, h: 5 } }],
     given: d => ({ a: d.a, b: d.b, h: d.h }), fromCalc: v => ("a" in v && "b" in v && "h" in v) ? { a: v.a, b: v.b, h: v.h } : null,
     base: d => { const cx = d.a / 3, cz = d.b / 3; return [[-cx, -cz], [d.a - cx, -cz], [-cx, d.b - cz]]; }, H: d => d.h, kind: "Prisma",
     build(d){ return prism(this.base(d), d.h, { topOn: 0 }); },
@@ -837,6 +966,7 @@ const KOERPER = (() => {
     need: "Gib zum Beispiel a, b und h ein.",
   };
   SHAPES.zylinder = { def: DEF.zylinder, dims: [{ k: "r", min: 1, max: 8, step: 0.5, def: 3, col: "c4" }, { k: "h", min: 1, max: 12, step: 0.5, def: 5, col: "c2" }],
+    presets: [{ l: "📗 Buch", v: { r: 3, h: 5 } }, { l: "🥫 Dose", v: { r: 3.5, h: 8 } }, { l: "🪙 Münze", v: { r: 6, h: 1.5 } }],
     given: d => ({ r: d.r, h: d.h }), fromCalc: v => ("r" in v && "h" in v) ? { r: v.r, h: v.h } : null,
     base: d => ngon(NR, d.r, Math.PI / 2), H: d => d.h, round: true, kind: "Zylinder",
     build(d){ return prism(this.base(d), d.h, { round: true }); },
@@ -931,46 +1061,109 @@ const KOERPER = (() => {
     return { polys, segs, lines, labels };
   }
 
+  /* Live-2D-Pythagoras-Entdecker (kleine Karte auf der Bühne + Großansicht im Popup) */
+  function pythSpec(form, v, chips){
+    if (form === "pyramide" && chips.tri){
+      return { title: "◺ Im Inneren (h, a/2, h_s)", a: ["a/2", v.a / 2, "c3"], b: ["h", v.h, "c2"], c: ["h_s", v.hs, "c1"],
+        eq: `${HS}² = h² + (a/2)²`, sub: `${HS} = √(${n(v.h)}² + ${n(v.a / 2)}²) ≈ <b>${n(v.hs)} cm</b>` };
+    }
+    if (form === "pyramide" && chips.tri2){
+      return { title: "◺ Seitenfläche (h_s, a/2, s)", a: ["a/2", v.a / 2, "c3"], b: ["h_s", v.hs, "c1"], c: ["s", v.s, "c4"],
+        eq: `s² = ${HS}² + (a/2)²`, sub: `s = √(${n(v.hs)}² + ${n(v.a / 2)}²) ≈ <b>${n(v.s)} cm</b>` };
+    }
+    if (form === "kegel" && chips.tri){
+      return { title: "◺ Im Kegel (h, r, s)", a: ["r", v.r, "c4"], b: ["h", v.h, "c2"], c: ["s", v.s, "c1"],
+        eq: `s² = h² + r²`, sub: `s = √(${n(v.h)}² + ${n(v.r)}²) ≈ <b>${n(v.s)} cm</b>` };
+    }
+    return null;
+  }
+  function pythSVG(sp, big = false){
+    const W = big ? 520 : 230, Hh = big ? 320 : 120;
+    const sc = Math.min((W - (big ? 140 : 88)) / Math.max(sp.a[1], 0.5), (Hh - (big ? 110 : 48)) / Math.max(sp.b[1], 0.5));
+    const aw = Math.max(big ? 100 : 52, sp.a[1] * sc), bh = Math.max(big ? 80 : 44, sp.b[1] * sc);
+    const x = (W - aw) / 2 - (big ? 12 : 4), y = (Hh + bh) / 2 - (big ? 16 : 6), fs = big ? 24 : 13, rk = big ? 18 : 10;
+    const bgS = K.bg || "#0e1114";
+    const t = (tx, ty, s, c, an = "middle") => `<text x="${tx}" y="${ty}" fill="${col(c)}" font-size="${fs}" font-weight="750" text-anchor="${an}" dominant-baseline="middle" paint-order="stroke" stroke="${bgS}" stroke-width="${big ? 6 : 4}" stroke-linejoin="round">${subParts(s).map(([p, sm]) => sm ? `<tspan font-size="${Math.round(fs * 0.7)}" dy="${big ? 5 : 3}">${p}</tspan><tspan dy="${big ? -5 : -3}"></tspan>` : p).join("")}</text>`;
+    const lA = `${sp.a[0]} = ${n(sp.a[1])}`, lB = `${sp.b[0]} = ${n(sp.b[1])}`, lC = `${sp.c[0]} ≈ ${n(sp.c[1])}`;
+    return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Rechtwinkliges Dreieck">
+      <path d="M${x} ${y} L${x + aw} ${y} L${x} ${y - bh} Z" fill="${col(sp.c[2], 0.22)}" stroke="none"/>
+      <line x1="${x}" y1="${y}" x2="${x + aw}" y2="${y}" stroke="${col(sp.a[2])}" stroke-width="${big ? 5 : 3}" stroke-linecap="round"/>
+      <line x1="${x}" y1="${y}" x2="${x}" y2="${y - bh}" stroke="${col(sp.b[2])}" stroke-width="${big ? 5 : 3}" stroke-linecap="round"/>
+      <line x1="${x + aw}" y1="${y}" x2="${x}" y2="${y - bh}" stroke="${col(sp.c[2])}" stroke-width="${big ? 6 : 3.5}" stroke-linecap="round"/>
+      <path d="M${x + rk} ${y} L${x + rk} ${y - rk} L${x} ${y - rk}" fill="none" stroke="${col("text", 0.85)}" stroke-width="${big ? 2.5 : 1.8}"/>
+      <circle cx="${x + rk * 0.5}" cy="${y - rk * 0.5}" r="${big ? 2.8 : 1.8}" fill="${col("text", 0.85)}"/>
+      ${t(x + aw / 2, y + (big ? 24 : 13), big ? lA + " cm" : lA, sp.a[2])}
+      ${t(x - (big ? 12 : 6), y - bh / 2, big ? lB + " cm" : lB, sp.b[2], "end")}
+      ${t(x + aw / 2 + (big ? 16 : 8), y - bh / 2 - (big ? 14 : 7), big ? lC + " cm" : lC, sp.c[2], "start")}
+    </svg>`;
+  }
+
   /** Seite für Körper mit Netz (eine oder mehrere Formen) */
   function netTopic(cfg){
     const forms = cfg.forms;   // Schlüssel in SHAPES
     return topic({
       id: cfg.id, title: cfg.title, sub: cfg.sub,
       top: forms.length > 1 ? `<div class="seg kform">${forms.map((f, i) => `<button data-v="${f}" aria-pressed="${i === 0}">${cfg.formNames[i]}</button>`).join("")}</div>` : "",
-      chipsOn: Object.assign({ a: true, hs: true, h: true, s: false, tri: false, r: true, lab: true, vol: false }, cfg.chipsOn || {}),
+      chipsOn: Object.assign({ a: true, hs: true, h: true, s: false, tri: false, tri2: false, xray: false, r: true, lab: true, vol: false }, cfg.chipsOn || {}),
       init(T){
         T.form = forms[0]; T.d = {}; forms.forEach(f => { T.d[f] = {}; SHAPES[f].dims.forEach(p => T.d[f][p.k] = p.def); });
         T.p = 2; T.view = "net"; T.fill = 0; T.vf = 0;
         T.sh = () => SHAPES[T.form];
         const A = T.pane("ani");
+        const pyEl = T.q(".kpyth");
+        const openPyth = () => {
+          const sp = T._pythSpec; if (!sp) return;
+          POP.open(() => ({ title: HT(sp.title), cls: "zoom",
+            body: `<div class="kfi"><div class="kfig">${pythSVG(sp, true)}</div><div class="kfc">
+              <div class="kfstep"><div class="kfh">Satz des Pythagoras</div><div class="kff">${sp.eq}</div></div>
+              <div class="kfstep"><div class="kfh">Mit diesen Werten</div><div class="kff kfn">${sp.sub}</div></div>
+              <p class="kfnote">💡 Die farbige Seite gegenüber dem rechten Winkel ist die <b>Hypotenuse</b> – sie ist immer die längste Seite.</p></div></div>` }));
+        };
+        if (pyEl){
+          pyEl.addEventListener("click", openPyth);
+          pyEl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openPyth(); } });
+        }
         const build = () => {
-          const sh = T.sh(), hasVol = !!sh.apex;
+          const sh = T.sh(), hasVol = !!sh.apex, pre = sh.presets || [];
           A.innerHTML = `${hasVol ? `<div class="seg kview"><button data-v="net" aria-pressed="${T.view === "net"}">📐 Netz → Körper</button><button data-v="vol" aria-pressed="${T.view === "vol"}">💧 Volumen ${F13}</button></div>` : ""}
-            <div class="kpc"></div><div class="kdims"></div><div class="formula kfx"></div><div class="results kres"></div>
-            <div class="hnote ktap">👆 Tippe im Bild auf eine Fläche: Sie wird einzeln mit ihrer Formel gezeigt.</div>
+            <div class="kpc"></div>
+            ${pre.length ? `<div class="kpre" role="group" aria-label="Alltagsbeispiele">${pre.map((pr, i) => `<button class="btn" data-pre="${i}">${pr.l}</button>`).join("")}</div>` : ""}
+            <div class="kdims"></div><div class="formula kfx"></div><div class="results kres"></div>
+            <div class="hnote ktap">👆 Tippe auf eine Fläche im Bild für Form &amp; Formel.</div>
             <details><summary>Rechenweg mit diesen Werten</summary><div class="steps kweg"></div></details>`;
           if (T.view === "vol" && !hasVol) T.view = "net";
           T.ph = T.view === "net"
-            ? phaseCtl(T, A.querySelector(".kpc"), { get: () => T.p, set: v => T.p = v, hint: v => v < 0.05 ? "Einzelflächen: Jede Fläche liegt für sich." : v < 0.97 ? "Die Flächen rücken zusammen …" : v < 1.03 ? "Netz: Alle Flächen hängen zusammen." : v < 1.97 ? "Das Netz wird gefaltet …" : "Fertiger Körper. Ziehe im Bild, um ihn zu drehen." })
+            ? phaseCtl(T, A.querySelector(".kpc"), { get: () => T.p, set: v => T.p = v, hint: v => v < 0.05 ? "Einzelflächen: Jede Fläche liegt für sich." : v < 0.97 ? "Die Flächen rücken zusammen …" : v < 1.03 ? "Netz: Alle Flächen hängen zusammen." : v < 1.97 ? "Das Netz wird gefaltet …" : "Fertiger Körper. Ziehen = drehen, Rad = zoomen." })
             : phaseCtl(T, A.querySelector(".kpc"), { title: "Umfüllen mit Wasser", names: ["voll", "1 ×", "2 ×", "3 ×"], sym: "💧", get: () => T.fill, set: v => T.fill = v, speed: 0.45,
-                hint: v => v < 0.03 ? `${sh.kind === "Kegel" ? "Der Kegel" : "Die Pyramide"} ist umgedreht wie ein Trichter und voll Wasser.` : v < 2.97 ? `Das Wasser läuft hinein: ${fmt(v / 3 * 100, 0)} % ${sh.ref === "Prisma" ? "des Prismas" : "des Zylinders"} sind voll.` : `${sh.kind === "Kegel" ? "Drei Kegel" : "Drei Pyramiden"} füllen genau ${sh.ref === "Prisma" ? "das Prisma" : "den Zylinder"}. Also V = ⅓ · G · h.` });
+                hint: v => v < 0.03 ? `${sh.kind === "Kegel" ? "Der Kegel" : "Die Pyramide"} ist umgedreht und voll Wasser.` : v < 2.97 ? `Wasser läuft hinein: ${fmt(v / 3 * 100, 0)} % ${sh.ref === "Prisma" ? "des Prismas" : "des Zylinders"} sind voll.` : `${sh.kind === "Kegel" ? "Drei Kegel" : "Drei Pyramiden"} füllen genau ${sh.ref === "Prisma" ? "das Prisma" : "den Zylinder"}. Also V = ⅓ · G · h.` });
           T.dimc = sh.dims.map(p => dimCtl(T, A.querySelector(".kdims"), { name: p.k, label: `<span style="color:${col(p.col)}">${p.k}</span>`, min: p.min, max: p.max, step: p.step,
             get: () => T.d[T.form][p.k], set: v => T.d[T.form][p.k] = clamp(v, p.min, p.max), hint: () => "" }));
           const ch = [];
-          if (T.form === "pyramide") ch.push({ k: "hs", label: "h<sub>s</sub>", col: K.c1 }, { k: "h", label: "h", col: K.c2 }, { k: "s", label: "s", col: K.c4 }, { k: "tri", label: "◺ h, a/2, h<sub>s</sub>", col: K.c1 });
-          if (T.form === "kegel") ch.push({ k: "s", label: "s", col: K.c1 }, { k: "r", label: "r", col: K.c4 }, { k: "h", label: "h", col: K.c2 }, { k: "tri", label: "◺ h, r, s", col: K.c1 });
-          ch.push({ k: "lab", label: "Flächen beschriften", col: K.accent }, { k: "vol", label: "💧 Volumen", col: WATER });
+          if (T.form === "pyramide") ch.push({ k: "hs", label: "h<sub>s</sub>", col: K.c1 }, { k: "h", label: "h", col: K.c2 }, { k: "s", label: "s", col: K.c4 }, { k: "tri", label: "◺ h, a/2, h<sub>s</sub>", col: K.c1 }, { k: "tri2", label: "◺ h<sub>s</sub>, a/2, s", col: K.c4 }, { k: "xray", label: "🩻 Röntgen", col: K.nav });
+          if (T.form === "kegel") ch.push({ k: "s", label: "s", col: K.c1 }, { k: "r", label: "r", col: K.c4 }, { k: "h", label: "h", col: K.c2 }, { k: "tri", label: "◺ h, r, s", col: K.c1 }, { k: "xray", label: "🩻 Röntgen", col: K.nav });
+          ch.push({ k: "lab", label: "Flächen", col: K.accent }, { k: "vol", label: "💧 Volumen", col: WATER });
           T.setChips(T.view === "net" ? ch : []);
         };
         T.rebuild = build;
-        A.addEventListener("click", e => { const b = e.target.closest(".kview button"); if (b){ T.view = b.dataset.v; T.stop(); build(); T.update(); } });
+        A.addEventListener("click", e => {
+          const b = e.target.closest(".kview button"); if (b){ T.view = b.dataset.v; T.stop(); build(); T.update(); return; }
+          const pb = e.target.closest("[data-pre]"); if (pb){
+            const pre = (T.sh().presets || [])[+pb.dataset.pre]; if (!pre) return;
+            T.stop(); Object.assign(T.d[T.form], pre.v); T.update();
+          }
+        });
         build();
         /* Rechner */
+        const focusChip = k => {
+          const map = { hs: "hs", h: "h", s: "s", r: "r", a: "a" };
+          if (map[k] && !(T.chips[map[k]])){ T.chips[map[k]] = true; if (T.chipList) T.setChips(T.chipList); T.update(); }
+        };
         T.calcUI = calcUI(T, T.pane("rech"), { def: () => T.sh().def, examples: SHAPES[forms[0]].examples, need: SHAPES[forms[0]].need,
+          onFocus: focusChip,
           onResult: R => { const nd = T.sh().fromCalc(R.v); if (nd) Object.assign(T.d[T.form], nd); } });
         if (forms.length > 1) T.q(".kform").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
           T.form = b.dataset.v; $$(".kform button", T.sec).forEach(x => x.setAttribute("aria-pressed", x === b)); T.stop(); T.view = "net"; build();
-          const sh = T.sh(); T.calcUI = calcUI(T, T.pane("rech"), { def: () => sh.def, examples: sh.examples, need: sh.need, onResult: R => { const nd = sh.fromCalc(R.v); if (nd) Object.assign(T.d[T.form], nd); } });
+          const sh = T.sh(); T.calcUI = calcUI(T, T.pane("rech"), { def: () => sh.def, examples: sh.examples, need: sh.need, onFocus: focusChip, onResult: R => { const nd = sh.fromCalc(R.v); if (nd) Object.assign(T.d[T.form], nd); } });
           if (T.mode === "ple") T.loadTask(0); T.update(); });
         T.cap("");
       },
@@ -979,21 +1172,50 @@ const KOERPER = (() => {
         /* Volumen zeigen: Wasser steigt im fertigen Körper */
         if (T.chips.vol && !T._vol){ T._vol = true; if (T.view === "net" && T.p < 1.97) T.p = 2; T.vf = 0; T.animate(() => T.vf, x => T.vf = x, 1, 0.6); }
         if (!T.chips.vol) T._vol = false;
+        const R = solve(sh.def, sh.given(d));
         if (T.mode === "ani" || T.mode === "ple"){
           T.ph.show(); T.dimc.forEach((c, i) => c.show(d[sh.dims[i].k]));
-          const R = solve(sh.def, sh.given(d));
+          const pre = sh.presets || [];
+          $$(".kpre [data-pre]", T.pane("ani")).forEach((b, i) => {
+            const p = pre[i];
+            b.setAttribute("aria-pressed", String(!!p && Object.keys(p.v).every(k => Math.abs(d[k] - p.v[k]) < 0.05)));
+          });
           const fb = T.pane("ani").querySelector(".kfx"); if (fb) fb.innerHTML = sh.formula(d, R, "cm");
           T.pane("ani").querySelector(".kres").innerHTML = resHTML(sh.def, R, "cm", sh.resKeys);
           T.pane("ani").querySelector(".kweg").innerHTML = wegHTML(sh.def, R, "cm");
         }
+        /* Live-2D-Pythagoras-Karte */
+        const pyEl = T.q(".kpyth");
+        const sp = (T.view === "net" && T.p > 1.7) ? pythSpec(T.form, R.v, T.chips) : null;
+        T._pythSpec = sp;
+        if (pyEl){
+          if (sp){
+            pyEl.hidden = false;
+            pyEl.innerHTML = `<div class="kpyth-h"><span>${HT(sp.title)}</span><span class="kz">🔍 Groß</span></div>${pythSVG(sp, false)}<div class="kpyth-eq">${sp.sub}</div>`;
+          } else { pyEl.hidden = true; }
+        }
         const p = T.p;
-        T.cap(T.view === "vol" ? `💧 Umfüllen: ${sh.kind} → ${sh.ref}` : (p < 0.05 ? "① Einzelflächen" : p < 0.97 ? "① → ② Flächen zusammenschieben" : p < 1.03 ? "② Netz" : p < 1.97 ? "② → ③ Falten" : "③ Körper") + (T.chips.vol && p > 1.97 ? " · 💧 Volumen" : ""));
+        T.cap(T.view === "vol" ? `💧 Umfüllen: ${sh.kind} → ${sh.ref}` : (p < 0.05 ? "① Einzelflächen" : p < 0.97 ? "① → ② Flächen zusammenschieben" : p < 1.03 ? "② Netz" : p < 1.97 ? "② → ③ Falten" : "③ Körper") + (T.chips.xray && p > 1.7 ? " · 🩻 Röntgen" : "") + (T.chips.vol && p > 1.97 ? " · 💧 Volumen" : ""));
       },
       draw(ctx, W, H, T){
         const sh = T.sh(), d = T.d[T.form], data = shapeData(sh, d); T.R = data.R; T.data = data;
-        if (T.view === "vol"){ const sc = volScene(sh, d, T.fill, T, data); sc.polys.forEach(q => { if (q.fi && q.fi.key === T.selKey) q.hl = true; }); T.C = render(ctx, W, H, T.cam, sc); return; }
+        if (T.view === "vol"){
+          const sc = volScene(sh, d, T.fill, T, data);
+          sc.polys.forEach(q => {
+            if (q.fi && q.fi.key === T.selKey) q.hl = true;
+            if (q.fi && q.fi.key === T.hoverKey) q.hov = true;
+          });
+          sc.floor = floorLines(Math.max(...sh.base(d).map(([x, z]) => Math.hypot(x, z))) * 1.4, 0, 0.9);
+          T.C = render(ctx, W, H, T.cam, sc); return;
+        }
         const { polys } = netPolys(data.S, T.p);
-        polys.forEach(q => { q.col = data.FC[q.g]; q.fi = data.F[q.g]; if (T.selKey && q.fi && q.fi.key === T.selKey) q.hl = true; });
+        const xrayOn = T.p > 1.7 && (T.chips.xray || T.chips.tri || T.chips.tri2);
+        polys.forEach(q => {
+          q.col = data.FC[q.g]; q.fi = data.F[q.g];
+          if (T.selKey && q.fi && q.fi.key === T.selKey) q.hl = true;
+          else if (T.hoverKey && q.fi && q.fi.key === T.hoverKey) q.hov = true;
+          if (xrayOn && !q.hl && !q.hov) q.a = 0.15;
+        });
         const m = sh.measures(d, T, T.p, polys);
         let labels = [], segs = (m.segs || []).slice();
         if (T.chips.lab){ const fl = faceLabels(polys, data, T.p, { nums: T.nums, edges: true }); labels = fl.labels; segs = segs.concat(fl.segs); }
@@ -1008,8 +1230,10 @@ const KOERPER = (() => {
           labels.push({ p: v3(0, Hh * (sh.apex ? 0.28 : 0.5), 0), t: `Volumen\n${T.nums ? calcNum(vc) : vc.f}`, col: WATER, size: 19, border: true, head: true, alpha: clamp(vf * 3, 0, 1) });
         }
         if (T.nums) segs.forEach(s => { if (s.val !== undefined && s.lab) s.lab = cmT(s.val); });
+        const floorA = ease((T.p - 1.35) / 0.5);
+        const fR = Math.max(...sh.base(d).map(([x, z]) => Math.hypot(x, z))) * 1.35;
         const cam = Object.assign({}, T.cam, { pitch: T.cam.pitch + (1.15 - T.cam.pitch) * (1 - ease(T.p - 1)) });
-        T.C = render(ctx, W, H, cam, { polys, segs, ra: m.ra, tris: m.tris, labels: labels.concat(m.labels || []) });
+        T.C = render(ctx, W, H, cam, { polys, segs, ra: m.ra, tris: m.tris, labels: labels.concat(m.labels || []), floor: floorA > 0.02 ? floorLines(fR, 0, floorA) : null, reserveBL: !!T._pythSpec });
       },
       key(T, e){ if (e.key === " "){ e.preventDefault(); T.ph.go(T.view === "vol" ? (T.fill >= 2.99 ? 0 : 3) : (T.p >= 1.99 ? 0 : 2)); } },
       plenum: cfg.plenum,
@@ -1101,40 +1325,48 @@ const KOERPER = (() => {
   }
   topic({ id: "k-kugel", title: "Kugel", sub: "Oberfläche O = 4πr² · Volumen V = ⁴⁄₃πr³",
     top: `<div class="seg kview"><button data-v="O" aria-pressed="true">🍊 Oberfläche</button><button data-v="V" aria-pressed="false">💧 Volumen: Umfüllen</button><button data-v="P" aria-pressed="false">🔺 Volumen: Pyramiden</button></div>`,
-    chipsOn: { r: true, lab: true },
+    chipsOn: { r: true, eq: true, lab: true },
     init(T){
       T.r = 4; T.view = "O"; T.pO = 0; T.pV = 0; T.pP = 0;
+      const KPRE = [{ l: "📗 Buch", r: 4 }, { l: "🎾 Tennis", r: 3.5 }, { l: "⚽ Fußball", r: 5.5 }, { l: "🏀 Korbball", r: 7 }];
       const A = T.pane("ani");
       const build = () => {
         $$(".kview button", T.sec).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === T.view));
-        A.innerHTML = `<div class="kpc"></div><div class="kdims"></div><div class="hnote kinfo"></div><div class="formula kfx"></div><div class="results kres"></div>
+        A.innerHTML = `<div class="kpc"></div>
+          <div class="kpre" role="group" aria-label="Alltagsbeispiele">${KPRE.map((p, i) => `<button class="btn" data-kpre="${i}">${p.l}</button>`).join("")}</div>
+          <div class="kdims"></div><div class="hnote kinfo"></div><div class="formula kfx"></div><div class="results kres"></div>
           <details><summary>Rechenweg mit diesen Werten</summary><div class="steps kweg"></div></details>`;
         T.ph = T.view === "O"
-          ? phaseCtl(T, A.querySelector(".kpc"), { title: "Orangen-Versuch: Schale auf Kreise legen", names: ["Kugel", "1 Kreis", "2", "3", "4 Kreise"], sym: "🍊", get: () => T.pO, set: v => T.pO = v, speed: 0.7,
-              hint: v => v < 0.03 ? "Die Schale hat 4 Farben. Die Kreise daneben haben denselben Radius r." : v < 3.97 ? `Die Schale ist schon zu ${fmt(v / 4 * 100, 0)} % abgelöst und füllt ${fmt(v, 1)} Kreise.` : "Die ganze Schale füllt genau 4 Kreise: O = 4 · πr²." })
+          ? phaseCtl(T, A.querySelector(".kpc"), { title: "Orangen-Versuch: Schale auf 4 Kreise", names: ["Kugel", "1 Kreis", "2", "3", "4 Kreise"], sym: "🍊", get: () => T.pO, set: v => T.pO = v, speed: 0.7,
+              hint: v => v < 0.03 ? "Die Schale hat 4 Farben. Alle Kreise haben denselben Radius r." : v < 3.97 ? `${fmt(v / 4 * 100, 0)} % abgelöst (${fmt(v, 1)} Kreise voll).` : "Ganze Schale = genau 4 Kreise: O = 4 · πr²." })
           : T.view === "V"
-          ? phaseCtl(T, A.querySelector(".kpc"), { title: "Umfüllen: Kugel in den Zylinder (h = 2r)", names: ["Kugel voll", "umgefüllt"], sym: "💧", get: () => T.pV, set: v => T.pV = v, speed: 0.35,
-              hint: v => v < 0.03 ? "Die Hohlkugel ist voll Wasser. Darunter steht ein Zylinder, in den die Kugel genau passt." : v < 0.97 ? "Das Wasser läuft aus der Kugel in den Zylinder …" : "Das ganze Wasser der Kugel füllt genau ⅔ des Zylinders." })
-          : phaseCtl(T, A.querySelector(".kpc"), { title: "Kugel in kleine Pyramiden zerlegen", names: ["Kugel", "zerlegt"], sym: "🔺", get: () => T.pP, set: v => T.pP = v, speed: 0.6,
-              hint: v => v < 0.03 ? "Die Kugel besteht aus vielen kleinen Pyramiden. Ihre Spitzen liegen im Mittelpunkt." : "Jede Pyramide: Spitze im Mittelpunkt, Höhe r, Grundfläche auf der Kugeloberfläche." });
+          ? phaseCtl(T, A.querySelector(".kpc"), { title: "Umfüllen: Kugel → Zylinder (h = 2r)", names: ["Kugel voll", "umgefüllt"], sym: "💧", get: () => T.pV, set: v => T.pV = v, speed: 0.35,
+              hint: v => v < 0.03 ? "Die Kugel ist voll. Der Zylinder passt genau darum (h = 2r)." : v < 0.97 ? "Das Wasser läuft in den Zylinder …" : "Die Kugel füllt genau ⅔ des Zylinders." })
+          : phaseCtl(T, A.querySelector(".kpc"), { title: "Kugel in kleine Pyramiden teilen", names: ["Kugel", "zerlegt"], sym: "🔺", get: () => T.pP, set: v => T.pP = v, speed: 0.6,
+              hint: v => v < 0.03 ? "Viele kleine Pyramiden. Alle Spitzen im Mittelpunkt." : "Jede Pyramide: Höhe r, Boden auf der Kugeloberfläche." });
         T.dimc = [dimCtl(T, A.querySelector(".kdims"), { name: "r", label: `<span style="color:${col("c4")}">r</span>`, min: 1, max: 10, step: 0.5, get: () => T.r, set: v => T.r = clamp(v, 1, 10), hint: () => "" })];
         A.querySelector(".kinfo").innerHTML = T.view === "O"
-          ? "🍊 <b>Versuch:</b> Eine Orange schälen. Die Schale passt genau auf <b>4 Kreise</b> mit dem Radius der Orange. Hier hat die Schale 4 Farben: Jede Farbe füllt einen Kreis. Also <b>O = 4 · πr²</b>."
+          ? "🍊 <b>Versuch:</b> Die Schale einer Orange passt genau auf <b>4 Kreise</b> mit Radius r. Also: <b>O = 4 · πr²</b>."
           : T.view === "V"
-          ? `💧 <b>Versuch:</b> Eine Hohlkugel voll Wasser wird in einen Zylinder geleert, der genau um die Kugel passt: Radius r, Höhe 2r. Das Wasser steht bei <b>${F23}</b> der Höhe.<br>V = ${F23} · V<sub>Zylinder</sub> = ${F23} · πr² · 2r = <b>${F43}πr³</b>`
-          : `🔺 <b>Gedankenexperiment:</b><ol class="kol"><li>Zerlege die Kugel in sehr viele kleine Pyramiden. Alle Spitzen liegen im Mittelpunkt.</li><li>Jede Pyramide hat die Höhe <b>r</b>. Volumen: ${F13} · G · r</li>
-            <li>Alle zusammen: V = ${F13} · (G<sub>1</sub> + G<sub>2</sub> + G<sub>3</sub> + …) · r</li><li>Die Grundflächen zusammen sind die Oberfläche: G<sub>1</sub> + G<sub>2</sub> + … = 4πr²</li><li>V = ${F13} · 4πr² · r = <b>${F43}πr³</b></li></ol>`;
-        T.setChips([{ k: "r", label: "r", col: K.c4 }, { k: "lab", label: "beschriften", col: K.accent }]);
+          ? `💧 <b>Versuch:</b> Die Kugel füllt genau <b>${F23}</b> des Zylinders (r, h = 2r).<br>V = ${F23} · πr² · 2r = <b>${F43}πr³</b>`
+          : `🔺 <b>Idee:</b><ol class="kol"><li>Viele kleine Pyramiden mit Spitze in der Mitte.</li><li>Jede hat Höhe <b>r</b>: V = ${F13} · G · r</li><li>Alle Böden zusammen = Oberfläche 4πr².</li><li>V = ${F13} · 4πr² · r = <b>${F43}πr³</b></li></ol>`;
+        T.setChips([{ k: "r", label: "r", col: K.c4 }, { k: "eq", label: "⭕ Äquator", col: K.c1 }, { k: "lab", label: "beschriften", col: K.accent }]);
       };
       T.rebuild = build;
+      A.addEventListener("click", e => {
+        const pb = e.target.closest("[data-kpre]");
+        if (pb){ T.stop(); T.r = KPRE[+pb.dataset.kpre].r; T.update(); }
+      });
       T.q(".kview").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; T.view = b.dataset.v; T.stop(); build(); T.update(); });
       build();
-      T.calcUI = calcUI(T, T.pane("rech"), { def: () => DEF.kugel, examples: [{ label: "📗 Buch: r = 4", v: { r: 4 } }, { label: "d gegeben", v: { d: 10 } }, { label: "V gegeben", v: { V: 1000 } }, { label: "O gegeben", v: { O: 500 } }],
+      T.calcUI = calcUI(T, T.pane("rech"), { def: () => DEF.kugel, examples: [{ label: "📗 Buch: r = 4", v: { r: 4 } }, { label: "⚽ Fußball: d = 22", v: { d: 22 } }, { label: "🎾 Tennis: d = 6,7", v: { d: 6.7 } }, { label: "V gegeben", v: { V: 1000 } }, { label: "O gegeben", v: { O: 500 } }],
         need: "Gib r, d, O oder V ein.", onResult: R => { if ("r" in R.v) T.r = R.v.r; } });
     },
     update(T){
       if (T.mode !== "rech"){
         T.ph.show(); T.dimc[0].show(T.r);
+        const KPRE_R = [4, 3.5, 5.5, 7];
+        $$("[data-kpre]", T.pane("ani")).forEach((b, i) => b.setAttribute("aria-pressed", String(Math.abs(T.r - KPRE_R[i]) < 0.05)));
         const R = solve(DEF.kugel, { r: T.r });
         T.pane("ani").querySelector(".kfx").innerHTML = `<div class="gen">Oberfläche</div><div class="cur">O = 4πr² ≈ 4 · π · <b>${SQ(T.r)}</b> ≈ ${fmtD(R.v.O, 2)} cm²</div>
           <div class="gen">Volumen</div><div class="cur">V = ${F43}πr³ ≈ ${F43} · π · <b>${n(T.r)}³</b> ≈ ${fmtD(R.v.V, 3)} cm³</div>`;
@@ -1145,7 +1377,11 @@ const KOERPER = (() => {
     },
     draw(ctx, W, H, T){
       const r = T.r, I = kugelInfos(r), nums = T.nums, lab = T.chips.lab, polys = [], segs = [], labels = [], lines = [];
-      const hl = q => { if (q.fi && q.fi.key === T.selKey) q.hl = true; return q; };
+      const hl = q => {
+        if (q.fi && q.fi.key === T.selKey) q.hl = true;
+        else if (q.fi && q.fi.key === T.hoverKey) q.hov = true;
+        return q;
+      };
       const ft = c => nums ? calcNum(c) : c.f;
       if (T.view === "O"){
         const f = T.pO, c = v3(0, r, 0);
@@ -1163,7 +1399,10 @@ const KOERPER = (() => {
           if (T.chips.r && k === 0) segs.push({ a: v3(cx, 0.01, cz), b: v3(cx + r, 0.01, cz), col: "c4", w: 4, lab: nums ? cmT(r) : "r" });
         }
         if (T.chips.r) segs.push({ a: c, b: v3(r, r, 0), col: "c4", w: 4, lab: nums ? cmT(r) : "r", ends: true });
-        polys.push({ pts: circleRing(r, r, NR).slice(0, NR), col: "c1", a: 0, e: Array(NR).fill(true), lw: 1.5, sc: col("text", 0.5) });
+        if (T.chips.eq !== false){
+          lines.push({ pts: circleRing(r * 1.004, r, NR), col: "c1", w: 2.5, dash: [8, 5], a: 0.95 });
+          labels.push({ p: v3(-r * 0.25, r, r * 0.2), t: "M", col: "c1", size: 15 });
+        }
         if (lab) labels.push({ p: v3(0, 2 * r * 1.12, 0), t: `Kugeloberfläche\n${ft(I.O.calc[0])}`, col: QC[0], size: 18, border: true, head: true });
       } else if (T.view === "V"){
         const f = T.pV, B = ngon(NR, r, Math.PI / 2), yc = 3.65 * r, c = v3(0, yc, 0), L = f * 4 / 3 * r;
@@ -1173,6 +1412,7 @@ const KOERPER = (() => {
         labels.push({ p: v3(-r * 1.15, 4 / 3 * r, r * 0.3), t: "⅔", col: "c1", size: 20 });
         segs.push({ a: v3(r * 1.2, 0, 0), b: v3(r * 1.2, 2 * r, 0), col: "c2", w: 3, lab: nums ? cmT(2 * r) : "2r", ends: true });
         polys.push(...sphere(r, c, { col: "accent", alpha: 0.1, fi: I.V }));
+        if (T.chips.eq !== false) lines.push({ pts: circleRing(r * 1.004, yc, NR), col: "c1", w: 2, dash: [7, 5], a: 0.85 });
         const y = capHeight(r, 1 - f); if (y > 0.002 * r) polys.push(...sphereCap(r, c, y).map(q => Object.assign(q, { fi: I.V })));
         if (f > 0.004 && f < 0.996) segs.push({ a: v3(0, yc - r, 0), b: v3(0, L, 0), col: WATER, w: 6 });
         if (T.chips.r) segs.push({ a: c, b: v3(r, yc, 0), col: "c4", w: 4, lab: nums ? cmT(r) : "r", ends: true });
@@ -1193,7 +1433,7 @@ const KOERPER = (() => {
         if (lab) labels.push({ p: v3(0, -r * (0.2 + 0.35 * e), 0), t: `alle Pyramiden zusammen\n${ft(I.P.calc[1])}`, col: "text", size: 17, head: true, border: true });
       }
       polys.forEach(hl);
-      T.C = render(ctx, W, H, T.cam, { polys, segs, labels, lines });
+      T.C = render(ctx, W, H, T.cam, { polys, segs, labels, lines, floor: floorLines(r * (T.view === "O" ? 2.2 : 1.4), 0, 0.7) });
     },
     key(T, e){ if (e.key === " "){ e.preventDefault(); if (T.view === "O") T.ph.go(T.pO >= 3.99 ? 0 : 4); else if (T.view === "V") T.ph.go(T.pV >= 0.99 ? 0 : 1); else T.ph.go(T.pP >= 0.99 ? 0 : 1); } },
     plenum: T => {
@@ -1219,49 +1459,106 @@ const KOERPER = (() => {
 
   /* ================= 2 Körper vergleichen ================= */
   const GAL = {
-    wuerfel: { n: "Würfel", ic: "◻", sh: "quader", d: { a: 4, b: 4, c: 4 }, typ: "Prisma", F: 6, E: 8, K: 12, spitz: "nein", G: "Quadrat", V: "V = a³", alltag: "Spielwürfel, Zuckerwürfel" },
-    quader: { n: "Quader", ic: "▭", sh: "quader", d: { a: 5, b: 3, c: 4 }, typ: "Prisma", F: 6, E: 8, K: 12, spitz: "nein", G: "Rechteck", V: "V = a · b · c", alltag: "Schuhkarton, Ziegelstein" },
-    prisma: { n: "Dreiecksprisma", ic: "◺", sh: "prisma", d: { a: 3, b: 4, h: 6 }, typ: "Prisma", F: 5, E: 6, K: 9, spitz: "nein", G: "Dreieck", V: "V = G · h", alltag: "Toblerone-Packung, Dachboden" },
-    zylinder: { n: "Zylinder", ic: "◯", sh: "zylinder", d: { r: 3, h: 5 }, typ: "Prisma-artig (rund)", F: 3, E: 0, K: 2, spitz: "nein", G: "Kreis", V: "V = πr²h", alltag: "Dose, Rohr, Kerze" },
-    pyramide: { n: "Pyramide", ic: "△", sh: "pyramide", d: { a: 4, h: 6 }, typ: "spitzer Körper", F: 5, E: 5, K: 8, spitz: "ja", G: "Quadrat (oder Vieleck)", V: `V = ${F13}Gh`, alltag: "Pyramiden in Ägypten, Zeltdach, Kirchturmspitze" },
-    kegel: { n: "Kegel", ic: "▲", sh: "kegel", d: { r: 2, h: 5 }, typ: "spitzer Körper (rund)", F: 2, E: "1 Spitze", K: 1, spitz: "ja", G: "Kreis", V: `V = ${F13}πr²h`, alltag: "Eistüte, Verkehrshütchen, Trichter" },
-    kugel: { n: "Kugel", ic: "●", sh: null, d: { r: 3 }, typ: "rund, ohne Kante", F: 1, E: 0, K: 0, spitz: "nein", G: "–", V: `V = ${F43}πr³`, alltag: "Ball, Globus, Murmel" },
+    wuerfel: { n: "Würfel", ic: "🎲", fam: "p", sh: "quader", d: { a: 4, b: 4, c: 4 }, typ: "Prisma", F: 6, E: 8, K: 12, spitz: "nein", G: "Quadrat", V: "V = a³", alltag: "Spielwürfel, Zuckerwürfel" },
+    quader: { n: "Quader", ic: "📦", fam: "p", sh: "quader", d: { a: 5, b: 3, c: 4 }, typ: "Prisma", F: 6, E: 8, K: 12, spitz: "nein", G: "Rechteck", V: "V = a · b · c", alltag: "Schuhkarton, Ziegelstein" },
+    prisma: { n: "Dreiecksprisma", ic: "🍫", fam: "p", sh: "prisma", d: { a: 3, b: 4, h: 6 }, typ: "Prisma", F: 5, E: 6, K: 9, spitz: "nein", G: "Dreieck", V: "V = G · h", alltag: "Toblerone, Dachboden" },
+    zylinder: { n: "Zylinder", ic: "🥫", fam: "p", sh: "zylinder", d: { r: 3, h: 5 }, typ: "Prisma-artig (rund)", F: 3, E: 0, K: 2, spitz: "nein", G: "Kreis", V: "V = πr²h", alltag: "Dose, Rohr, Kerze" },
+    pyramide: { n: "Pyramide", ic: "🏜️", fam: "s", sh: "pyramide", d: { a: 4, h: 6 }, typ: "spitzer Körper", F: 5, E: 5, K: 8, spitz: "ja", G: "Quadrat (oder Vieleck)", V: `V = ${F13}Gh`, alltag: "Pyramiden, Zeltdach, Kirchturm" },
+    kegel: { n: "Kegel", ic: "🍦", fam: "s", sh: "kegel", d: { r: 2, h: 5 }, typ: "spitzer Körper (rund)", F: 2, E: "1 Spitze", K: 1, spitz: "ja", G: "Kreis", V: `V = ${F13}πr²h`, alltag: "Eistüte, Pylone, Trichter" },
+    kugel: { n: "Kugel", ic: "⚽", fam: "k", sh: null, d: { r: 3 }, typ: "rund, ohne Kante", F: 1, E: 0, K: 0, spitz: "nein", G: "–", V: `V = ${F43}πr³`, alltag: "Ball, Globus, Murmel" },
   };
-  topic({ id: "k-vergleich", title: "Körper vergleichen", sub: "Prismen haben Grund- und Deckfläche. Spitze Körper haben eine Spitze.", modes: ["ani", "ple"],
+  topic({ id: "k-vergleich", title: "Körper vergleichen", sub: "Prismen: Grund- und Deckfläche (V = G·h). Spitze Körper: V = ⅓·G·h.", modes: ["ani", "ple"],
     chipsOn: { lab: true },
     init(T){
-      T.k = "pyramide"; T.p = 2;
+      T.k = "pyramide"; T.p = 2; T.cmp = false;
       const A = T.pane("ani");
-      A.innerHTML = `<div class="kgal">${Object.keys(GAL).map(k => `<button class="btn" data-g="${k}"><span class="ic">${GAL[k].ic}</span>${GAL[k].n}</button>`).join("")}</div>
+      const btn = k => `<button class="btn" data-g="${k}"><span class="ic">${GAL[k].ic}</span>${GAL[k].n}</button>`;
+      A.innerHTML = `<div class="kgal">
+          <span class="kgl">Prismen &amp; Zylinder · V = G · h</span>${["wuerfel", "quader", "prisma", "zylinder"].map(btn).join("")}
+          <span class="kgl">Spitze Körper · V = ⅓ · G · h</span>${["pyramide", "kegel"].map(btn).join("")}
+          <span class="kgl">Kugel · V = ⁴⁄₃πr³</span>${btn("kugel")}
+        </div>
+        <div class="kcmp-row"><button class="btn" data-cmp="1" aria-pressed="false">⚖️ Direktvergleich (1 : ⅓)</button></div>
         <div class="kpc"></div><div class="kprop"></div>
-        <div class="hnote ktap">👆 Tippe im Bild auf eine Fläche (Rechteck, Dreieck, Kreis …): Du siehst sie einzeln mit ihrer Formel.</div>
-        <details><summary>Prismen und spitze Körper</summary><div class="steps"><p><b>Prismen</b> (Quader, Würfel, Dreiecksprisma) und der <b>Zylinder</b>: Grundfläche und Deckfläche sind gleich und liegen parallel. <b>V = G · h</b></p>
-        <p><b>Spitze Körper</b> (Pyramide, Kegel): nur eine Grundfläche, oben eine Spitze. <b>V = ${F13} · G · h</b> – ein Drittel vom passenden Prisma.</p><p>Die <b>Kugel</b> hat weder Ecken noch Kanten.</p></div></details>`;
+        <div class="hnote ktap">👆 Tippe auf eine Fläche im Bild für Form &amp; Formel.</div>
+        <details><summary>Prismen und spitze Körper</summary><div class="steps"><p><b>Prismen</b> (Quader, Würfel, Dreiecksprisma) und <b>Zylinder</b>: Grund- und Deckfläche sind gleich und parallel. <b>V = G · h</b></p>
+        <p><b>Spitze Körper</b> (Pyramide, Kegel): nur eine Grundfläche, oben eine Spitze. <b>V = ${F13} · G · h</b>.</p><p>Die <b>Kugel</b> hat keine Ecken und keine Kanten.</p></div></details>`;
       T.ph = phaseCtl(T, A.querySelector(".kpc"), { get: () => T.p, set: v => T.p = v });
       A.querySelector(".kgal").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b){ T.k = b.dataset.g; T.stop(); T.p = 2; T.update(); } });
-      T.setChips([{ k: "lab", label: "Flächen beschriften", col: K.accent }]);
+      A.querySelector("[data-cmp]").addEventListener("click", () => { T.cmp = !T.cmp; T.stop(); T.p = 2; T.update(); });
+      T.setChips([{ k: "lab", label: "Flächen", col: K.accent }]);
     },
     update(T){
       const g = GAL[T.k];
-      if (g.sh){ const sh = SHAPES[g.sh], data = shapeData(sh, g.d), names = {}; Object.values(data.F).forEach(I => { names[I.name] = (names[I.name] || 0) + 1; });
-        const cnt = {}; Object.keys(data.F).forEach(k => { const I = data.F[k]; if (I.name === "Kreisausschnitt" || I.name === "Kreis" || I.name === "Rechteck" && sh.round) {} cnt[I.name] = (cnt[I.name] || 0) + 1; });
+      if (g.sh){ const sh = SHAPES[g.sh], data = shapeData(sh, g.d);
+        const cnt = {}; Object.keys(data.F).forEach(k => { const I = data.F[k]; cnt[I.name] = (cnt[I.name] || 0) + 1; });
         T.flist = Object.keys(cnt).map(k => `${cnt[k]} × ${k}`).join(", "); } else T.flist = "1 gewölbte Fläche";
       $$(".kgal [data-g]", T.sec).forEach(b => b.setAttribute("aria-pressed", b.dataset.g === T.k));
-      T.ph.show(); T.q(".kpc").hidden = !g.sh;
-      T.q(".kprop").innerHTML = `<table class="wt kt"><tr><th colspan="2">${g.ic} ${g.n}</th></tr><tr><td>Art</td><td>${g.typ}</td></tr><tr><td>Flächen</td><td>${g.F}: ${T.flist}</td></tr><tr><td>Ecken</td><td>${g.E}</td></tr><tr><td>Kanten</td><td>${g.K}</td></tr>
-        <tr><td>Spitze</td><td>${g.spitz}</td></tr><tr><td>Grundfläche</td><td>${g.G}</td></tr><tr><td>Volumen</td><td>${g.V}</td></tr><tr><td>Im Alltag</td><td>${g.alltag}</td></tr></table>`;
-      T.cap(`${g.ic} ${g.n}${g.sh ? (T.p < 0.05 ? " · Einzelflächen" : T.p < 1.03 ? " · Netz" : "") : " · hat kein Netz"}`);
+      const cb = T.q("[data-cmp]"); if (cb) cb.setAttribute("aria-pressed", String(!!T.cmp));
+      T.ph.show(); T.q(".kpc").hidden = !g.sh || !!T.cmp;
+      if (T.cmp){
+        const isRound = T.k === "kegel" || T.k === "zylinder";
+        const isBall = T.k === "kugel";
+        T.q(".kprop").innerHTML = isBall
+          ? `<table class="wt kt"><tr><th colspan="2">⚖️ Zylinder (h = 2r) vs. Kugel</th></tr><tr><td>Zylinder</td><td>V = πr² · 2r = <b>2πr³</b></td></tr><tr><td>Kugel</td><td>V = ⅔ · V<sub>Zylinder</sub> = <b>${F43}πr³</b></td></tr><tr><td>Merke</td><td>Die Kugel füllt <b>⅔</b> des Zylinders.</td></tr></table>`
+          : isRound
+          ? `<table class="wt kt"><tr><th colspan="2">⚖️ Zylinder vs. Kegel (gleich groß)</th></tr><tr><td>Zylinder</td><td>V = <b>πr²h</b> (voll)</td></tr><tr><td>Kegel</td><td>V = <b>${F13}πr²h</b> (ein Drittel)</td></tr><tr><td>Merke</td><td>3 Kegel = 1 Zylinder.</td></tr></table>`
+          : `<table class="wt kt"><tr><th colspan="2">⚖️ Quader/Prisma vs. Pyramide</th></tr><tr><td>Prisma</td><td>V = <b>G · h</b> (voll)</td></tr><tr><td>Pyramide</td><td>V = <b>${F13} · G · h</b> (ein Drittel)</td></tr><tr><td>Merke</td><td>3 Pyramiden = 1 Prisma.</td></tr></table>`;
+        T.cap(`⚖️ Direktvergleich: ${isBall ? "Zylinder vs. Kugel (⅔)" : isRound ? "Zylinder vs. Kegel (1 : ⅓)" : "Prisma vs. Pyramide (1 : ⅓)"}`);
+      } else {
+        T.q(".kprop").innerHTML = `<table class="wt kt"><tr><th colspan="2">${g.ic} ${g.n}</th></tr><tr><td>Art</td><td>${g.typ}</td></tr><tr><td>Flächen</td><td>${g.F}: ${T.flist}</td></tr><tr><td>Ecken</td><td>${g.E}</td></tr><tr><td>Kanten</td><td>${g.K}</td></tr>
+          <tr><td>Spitze</td><td>${g.spitz}</td></tr><tr><td>Grundfläche</td><td>${g.G}</td></tr><tr><td>Volumen</td><td>${g.V}</td></tr><tr><td>Im Alltag</td><td>${g.alltag}</td></tr></table>`;
+        T.cap(`${g.ic} ${g.n}${g.sh ? (T.p < 0.05 ? " · Einzelflächen" : T.p < 1.03 ? " · Netz" : "") : " · hat kein Netz"}`);
+      }
     },
     draw(ctx, W, H, T){
-      const g = GAL[T.k], hl = q => { if (q.fi && q.fi.key === T.selKey) q.hl = true; return q; };
+      const g = GAL[T.k], hl = q => {
+        if (q.fi && q.fi.key === T.selKey) q.hl = true;
+        else if (q.fi && q.fi.key === T.hoverKey) q.hov = true;
+        return q;
+      };
+      if (T.cmp){
+        const polys = [], labels = [];
+        if (T.k === "kugel"){
+          const r = 3, off = r * 1.45, B = ngon(NR, r, Math.PI / 2);
+          polys.push(...movePolys(solidPolys(prism(B, 2 * r, { round: true }), { col: "ref", alpha: 0.45 }), v3(-off, 0, 0)));
+          polys.push(...sphere(r, v3(off, r, 0), { col: "accent", alpha: 0.72 }));
+          if (T.chips.lab){
+            labels.push({ p: v3(-off, 2 * r + 0.8, 0), t: "Zylinder (h = 2r)\nV = 2πr³", col: "ref", size: 17, border: true, head: true });
+            labels.push({ p: v3(off, 2 * r + 0.8, 0), t: "Kugel\nV = ⅔ · V_Z = ⁴⁄₃πr³", col: "accent", size: 17, border: true, head: true });
+          }
+          T.C = render(ctx, W, H, T.cam, { polys, labels, floor: floorLines(r * 2.5, 0, 0.75) }); return;
+        }
+        const isRound = T.k === "kegel" || T.k === "zylinder";
+        if (isRound){
+          const r = 2.5, h = 6, off = r * 1.55, B = ngon(NR, r, Math.PI / 2);
+          polys.push(...movePolys(solidPolys(prism(B, h, { round: true }), { col: "ref", alpha: 0.48 }), v3(-off, 0, 0)));
+          polys.push(...movePolys(solidPolys(pyramid(B, h, { round: true }), { col: "accent", alpha: 0.68 }), v3(off, 0, 0)));
+          if (T.chips.lab){
+            labels.push({ p: v3(-off, h + 0.85, 0), t: "Zylinder\nV = πr²h (1×)", col: "ref", size: 17, border: true, head: true });
+            labels.push({ p: v3(off, h + 0.85, 0), t: "Kegel\nV = ⅓πr²h (⅓×)", col: "accent", size: 17, border: true, head: true });
+          }
+          T.C = render(ctx, W, H, T.cam, { polys, labels, floor: floorLines(r * 2.5, 0, 0.75) }); return;
+        }
+        const a = 4, h = 6, off = a * 0.9, B = ngon(4, a / Math.SQRT2, Math.PI / 4);
+        polys.push(...movePolys(solidPolys(prism(B, h), { col: "ref", alpha: 0.48 }), v3(-off, 0, 0)));
+        polys.push(...movePolys(solidPolys(pyramid(B, h), { col: "accent", alpha: 0.68 }), v3(off, 0, 0)));
+        if (T.chips.lab){
+          labels.push({ p: v3(-off, h + 0.85, 0), t: "Prisma\nV = G · h (1×)", col: "ref", size: 17, border: true, head: true });
+          labels.push({ p: v3(off, h + 0.85, 0), t: "Pyramide\nV = ⅓ · G · h (⅓×)", col: "accent", size: 17, border: true, head: true });
+        }
+        T.C = render(ctx, W, H, T.cam, { polys, labels, floor: floorLines(a * 1.9, 0, 0.75) }); return;
+      }
       if (!g.sh){ const I = kugelInfos(g.d.r).O; I.name = "Kugel"; I.col = "accent";
         const polys = sphere(g.d.r, v3(0, g.d.r, 0), { col: "accent", alpha: 0.75, fi: I }).map(hl);
-        T.C = render(ctx, W, H, T.cam, { polys, labels: T.chips.lab ? [{ p: v3(0, g.d.r * 2.25, 0), t: "Kugel: nur eine gewölbte Fläche\nkein Netz", col: "accent", size: 17, border: true }] : [] }); return; }
+        T.C = render(ctx, W, H, T.cam, { polys, labels: T.chips.lab ? [{ p: v3(0, g.d.r * 2.25, 0), t: "Kugel: nur eine gewölbte Fläche\nkein Netz", col: "accent", size: 17, border: true }] : [], floor: floorLines(g.d.r * 1.4, 0, 0.75) }); return; }
       const sh = SHAPES[g.sh], data = shapeData(sh, g.d), { polys } = netPolys(data.S, T.p);
       polys.forEach(q => { q.col = data.FC[q.g]; q.fi = data.F[q.g]; hl(q); });
       let labels = [], segs = [];
       if (T.chips.lab){ const fl = faceLabels(polys, data, T.p, { nums: T.nums, edges: T.nums, text: I => I.name, size: 17 }); labels = fl.labels; segs = fl.segs; }
-      T.C = render(ctx, W, H, Object.assign({}, T.cam, { pitch: T.cam.pitch + (1.15 - T.cam.pitch) * (1 - ease(T.p - 1)) }), { polys, labels, segs });
+      const floorA = ease((T.p - 1.35) / 0.5);
+      const fR = Math.max(...sh.base(g.d).map(([x, z]) => Math.hypot(x, z))) * 1.35;
+      T.C = render(ctx, W, H, Object.assign({}, T.cam, { pitch: T.cam.pitch + (1.15 - T.cam.pitch) * (1 - ease(T.p - 1)) }), { polys, labels, segs, floor: floorA > 0.02 ? floorLines(fR, 0, floorA) : null });
     },
     plenum: T => {
       const pick = k => { T.k = k; T.p = 2; };
@@ -1322,15 +1619,16 @@ const KOERPER = (() => {
     zyl: { n: "Zylinder", dims: [["r", 1, 5, "c4"], ["h", 1, 8, "c2"]], intro: d => `Wiederholung: ein Zylinder mit r = ${fmt(d.r)} cm und h = ${fmt(d.h)} cm.` },
     pyr: { n: "Pyramide", dims: [["a", 1, 8, "c3"], ["h", 1, 10, "c2"]], intro: d => `Gezeichnet wird eine quadratische Pyramide mit a = ${fmt(d.a)} cm und h = ${fmt(d.h)} cm.` },
     keg: { n: "Kegel", dims: [["r", 1, 5, "c4"], ["h", 1, 10, "c2"]], intro: d => `Gezeichnet wird ein Kegel mit r = ${fmt(d.r)} cm und h = ${fmt(d.h)} cm.` } };
-  topic({ id: "k-schraeg", title: "Schrägbilder", sub: "Wiederholung (Quader, Prisma, Zylinder) und neu: Pyramide und Kegel. Karopapier: 1 cm = 2 Kästchen.", flat: true, modes: ["ani", "ple"],
+  topic({ id: "k-schraeg", title: "Schrägbilder", sub: "Wiederholung & neu: Pyramide und Kegel. Karopapier: 1 cm = 2 Kästchen.", flat: true, modes: ["ani", "ple"],
     top: `<div class="kgal kschr"><span class="kgl">Wiederholung</span><button class="btn" data-v="qua">▭ Quader</button><button class="btn" data-v="pri">◺ Prisma</button><button class="btn" data-v="zyl">◯ Zylinder</button>
       <span class="kgl">Neu</span><button class="btn" data-v="pyr" aria-pressed="true">△ Pyramide</button><button class="btn" data-v="keg">▲ Kegel</button></div>`,
     init(T){
       T.k = "pyr"; T.step = 0; T.prog = 1; T.d = { qua: { a: 4, b: 3, c: 3 }, pri: { a: 4, b: 3, h: 4 }, zyl: { r: 2, h: 4 }, pyr: { a: 4, h: 5 }, keg: { r: 3, h: 6 } };
       const A = T.pane("ani");
       A.innerHTML = `<div class="ptop"><button class="btn" data-s="-1" aria-label="Schritt zurück">◀</button><span class="kstn"></span><button class="btn" data-s="1" aria-label="nächster Schritt">▶</button></div>
+        <div class="ksteps-bar" role="group" aria-label="Schritte direkt wählen"></div>
         <div class="ctext kstx"></div><div class="row"><button class="btn primary" data-s="play">▶ Alle Schritte zeigen</button><button class="btn" data-s="0">↺ Von vorn</button></div><div class="kdims"></div>
-        <div class="hnote">✏️ <b>Regeln fürs Schrägbild</b><br>• Kanten nach hinten: <b>schräg</b> (diagonal durch die Kästchen) und <b>halb so lang</b>.<br>• Breite und Höhe in <b>wahrer Länge</b>.<br>• Verdeckte Kanten <b>gestrichelt</b>.<br>• Kreise werden zu <b>Ellipsen</b> (halb so hoch).</div>`;
+        <div class="hnote">✏️ <b>4 Regeln fürs Schrägbild</b><br>• Nach hinten: <b>schräg</b> &amp; <b>halb so lang</b>.<br>• Breite &amp; Höhe: <b>wahre Länge</b>.<br>• Verdeckt: <b>gestrichelt</b>.<br>• Kreis: <b>Ellipse</b> (halb so hoch).</div>`;
       const dims = () => { const box = A.querySelector(".kdims"); box.innerHTML = "";
         const d = T.d[T.k], ks = SB[T.k].dims;
         T.dimc = ks.map(([k, mn, mx, c]) => dimCtl(T, box, { name: k, label: `<span style="color:${col(c)}">${k}</span>`, min: mn, max: mx, step: 0.5, get: () => d[k], set: v => d[k] = clamp(v, mn, mx), hint: () => `${fmt(d[k])} cm = ${fmt(d[k] * 2)} Kästchen` })); };
@@ -1343,7 +1641,10 @@ const KOERPER = (() => {
       T._sbPlay = setPlay;
       const go = s => { T.stop(); T.step = clamp(s, 0, STEPS[T.k].length); T.prog = 0; T.animate(() => T.prog, v => T.prog = v, 1, 1.3); T.update(); };
       T.go = go;
-      A.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const s = b.dataset.s;
+      A.addEventListener("click", e => {
+        const jp = e.target.closest("[data-jump]");
+        if (jp){ go(+jp.dataset.jump); return; }
+        const b = e.target.closest("[data-s]"); if (!b) return; const s = b.dataset.s;
         if (s === "play"){
           if (T._sbPlaying){ T.stop(); return; }
           T.stop(); T.step = 0; setPlay(true);
@@ -1367,8 +1668,13 @@ const KOERPER = (() => {
     update(T){
       const L = STEPS[T.k]; T.dimc.forEach((c, i) => c.show(T.d[T.k][SB[T.k].dims[i][0]]));
       T.q(".kstn").textContent = T.step ? `Schritt ${T.step} von ${L.length}` : "Start";
+      const bar = T.q(".ksteps-bar");
+      if (bar){
+        bar.innerHTML = [`<button class="btn${T.step > 0 ? " is-done" : ""}" data-jump="0" aria-pressed="${T.step === 0}">Start</button>`]
+          .concat(L.map((_, i) => { const n = i + 1; return `<button class="btn${T.step > n ? " is-done" : ""}" data-jump="${n}" aria-pressed="${T.step === n}">${n}</button>`; })).join("");
+      }
       const d = T.d[T.k];
-      T.q(".kstx").innerHTML = T.step ? L[T.step - 1](d) : SB[T.k].intro(d) + " Tippe auf ▶.";
+      T.q(".kstx").innerHTML = T.step ? L[T.step - 1](d) : SB[T.k].intro(d) + " Tippe auf ▶ oder auf eine Schritt-Nummer.";
       T.cap(`✏️ ${SB[T.k].n}${T.step ? ` · Schritt ${T.step}` : ""}`);
     },
     draw(ctx, W, H, T){ drawSchraeg(ctx, W, H, T); },
@@ -1404,15 +1710,38 @@ const KOERPER = (() => {
     const placer = typeof createLabelPlacer === "function" ? createLabelPlacer(W, H, 5) : null;
     if (placer) placer.add(0, 0, Math.min(340, W * 0.45), 54);
     ctx.save(); ctx.fillStyle = K.bg || "#0c1013"; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = K.grid || "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
-    for (let i = 0; i <= cols; i++){ const x = Math.round(ox + i * s) + .5; ctx.moveTo(x, oy); ctx.lineTo(x, oy + rows * s); }
-    for (let j = 0; j <= rows; j++){ const y = Math.round(oy + j * s) + .5; ctx.moveTo(ox, y); ctx.lineTo(ox + cols * s, y); }
+    /* Authentisches Matheheft-Karopapier: feine 0,5-cm-Linien + stärkere 1-cm-Linien */
+    ctx.strokeStyle = K.grid || "rgba(160,200,255,.11)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= cols; i++){ if (i % 2 === 0) continue; const x = Math.round(ox + i * s) + .5; ctx.moveTo(x, oy); ctx.lineTo(x, oy + rows * s); }
+    for (let j = 0; j <= rows; j++){ if (j % 2 === 0) continue; const y = Math.round(oy + j * s) + .5; ctx.moveTo(ox, y); ctx.lineTo(ox + cols * s, y); }
     ctx.stroke();
+    ctx.strokeStyle = col("text", 0.14); ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= cols; i += 2){ const x = Math.round(ox + i * s) + .5; ctx.moveTo(x, oy); ctx.lineTo(x, oy + rows * s); }
+    for (let j = 0; j <= rows; j += 2){ const y = Math.round(oy + j * s) + .5; ctx.moveTo(ox, y); ctx.lineTo(ox + cols * s, y); }
+    ctx.stroke();
+    /* Maßstabs-Legende unten links */
+    const lx0 = ox + s, ly0 = oy + (rows - 1) * s;
+    ctx.strokeStyle = col("c1", 0.85); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(lx0, ly0 - 5); ctx.lineTo(lx0, ly0); ctx.lineTo(lx0 + 2 * s, ly0); ctx.lineTo(lx0 + 2 * s, ly0 - 5); ctx.stroke();
+    label(ctx, "1 cm = 2 Kästchen", lx0 + 2 * s + 74, ly0 - 6, "c1", { size: 13, W, H });
     /* Ursprung: unten links, auf Kästchen ausgerichtet */
-    const gx = Math.round((cols - cw) / 2), gy = Math.round((rows + ch) / 2) + (rows - ch >= 6 ? 0 : 0);
+    const gx = Math.round((cols - cw) / 2), gy = Math.round((rows + ch) / 2);
     const X = k => ox + (gx + k) * s, Y = k => oy + (gy - k) * s;
-    const seg = (p, q, c, o = {}) => { const t = o.t ?? 1; if (t <= 0) return; ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[0] + (q[0] - p[0]) * t), Y(p[1] + (q[1] - p[1]) * t)); ctx.stroke(); ctx.setLineDash([]); };
+    const seg = (p, q, c, o = {}) => {
+      const t = o.t ?? 1; if (t <= 0) return;
+      const ex = X(p[0] + (q[0] - p[0]) * t), ey = Y(p[1] + (q[1] - p[1]) * t);
+      const drawing = t > 0.01 && t < 0.995;
+      if (drawing){
+        ctx.strokeStyle = col("c1", 0.4); ctx.lineWidth = (o.w || 4) + 6; ctx.setLineDash([]); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(ex, ey); ctx.stroke();
+      }
+      ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      if (drawing){
+        ctx.fillStyle = col("c1"); ctx.beginPath(); ctx.arc(ex, ey, 5.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = K.bg || "#0c1013"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    };
     const pt = (p, name, c, dx = 0, dy = 0) => { ctx.fillStyle = col(c); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 5, 0, 7); ctx.fill(); if (name) label(ctx, name, X(p[0]) + dx, Y(p[1]) + dy, c, { size: 20, W, H, placer }); };
     const tt = k => st > k ? 1 : st === k ? pr : 0;   // Fortschritt von Schritt k (1-basiert)
     const ellC = (Mx, My, ea, eb, t0, t1, c, o = {}) => { ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.beginPath();
@@ -1473,7 +1802,8 @@ const KOERPER = (() => {
             ["Volumen: Würfel minus Pyramide", "V = V<sub>W</sub> − V<sub>P</sub>", `V = a³ − ${F13}a²h`, `V = ${n(v.a)}³ − ${F13} · ${SQ(v.a)} · ${n(v.h)}`, `V ${Math.abs(rnd(V, 3) - V) > 1e-9 ? "≈" : "="} ${fmtD(rnd(V, 3), 3)}`],
             ["Oberfläche: 5 Quadrate und der Mantel der Pyramide", `O = 5A<sub>Q</sub> + M<sub>P</sub>`, `O = 5a² + 2a${HS}`, `O ${hsAp ? "≈" : "="} 5 · ${SQ(v.a)} + 2 · ${n(v.a)} · ${n(hs)}`, `O ${hsAp ? "≈" : "="} ${fmtD(rnd(O, 2), 2)}`]] }; },
       res: [["hs", HS, 1, "c1"], ["V", "V", 3, "text"], ["O", "O", 2, "text"]],
-      merke: "Die obere Quadratfläche fehlt (dort ist die Pyramide herausgearbeitet). Dafür kommt der Mantel der Pyramide dazu." },
+      ocheck: { out: ["5 Quadrate (5a²)", "Mantel Pyramide (2ah_s)"], inn: ["oberes Quadrat (fehlt)"] },
+      merke: "Das obere Quadrat fehlt. Dafür kommt der Mantel der Pyramide dazu." },
     qp: { n: "Turm: Quader mit Pyramidendach", ic: "⌂", inp: [["a", 4, "c3"], ["h₁", 6, "c2"], ["h₂", 3, "c1"]],
       calc(v){ const a = v.a, h1 = v["h₁"], h2 = v["h₂"], hs = R2(Math.sqrt(h2 ** 2 + (a / 2) ** 2)), ap = Math.abs(hs - Math.sqrt(h2 ** 2 + (a / 2) ** 2)) > 1e-9;
         const V = a * a * h1 + a * a * h2 / 3, O = a * a + 4 * a * h1 + 2 * a * hs;
@@ -1482,7 +1812,8 @@ const KOERPER = (() => {
             ["Volumen: Quader plus Pyramide", "V = V<sub>Q</sub> + V<sub>P</sub>", `V = a²h₁ + ${F13}a²h₂`, `V = ${SQ(a)} · ${n(h1)} + ${F13} · ${SQ(a)} · ${n(h2)}`, `V ${Math.abs(rnd(V, 3) - V) > 1e-9 ? "≈" : "="} ${fmtD(rnd(V, 3), 3)}`],
             ["Oberfläche: Boden + 4 Seiten des Quaders + Mantel der Pyramide", "O = G + M<sub>Q</sub> + M<sub>P</sub>", `O = a² + 4ah₁ + 2a${HS}`, `O ${ap ? "≈" : "="} ${SQ(a)} + 4 · ${n(a)} · ${n(h1)} + 2 · ${n(a)} · ${n(hs)}`, `O ${ap ? "≈" : "="} ${fmtD(rnd(O, 2), 2)}`]] }; },
       res: [["hs", HS, 1, "c1"], ["V", "V", 3, "text"], ["O", "O", 2, "text"]],
-      merke: "Die Fläche, an der Quader und Pyramide zusammenkleben, ist innen: Sie zählt <b>nicht</b> zur Oberfläche." },
+      ocheck: { out: ["Boden (a²)", "4 Seiten Quader (4ah₁)", "Mantel Pyramide (2ah_s)"], inn: ["Deckel Quader & Boden Pyramide"] },
+      merke: "Die Fläche zwischen Quader und Pyramide liegt innen: Sie zählt <b>nicht</b> zur Oberfläche." },
     zk: { n: "Silo: Zylinder mit Kegeldach", ic: "⛫", inp: [["r", 3, "c4"], ["h₁", 8, "c2"], ["h₂", 4, "c1"]],
       calc(v){ const r = v.r, h1 = v["h₁"], h2 = v["h₂"], s = R2(Math.hypot(h2, r)), ap = Math.abs(s - Math.hypot(h2, r)) > 1e-9;
         const V = Math.PI * r * r * h1 + Math.PI * r * r * h2 / 3, O = Math.PI * r * r + 2 * Math.PI * r * h1 + Math.PI * r * s;
@@ -1491,7 +1822,8 @@ const KOERPER = (() => {
             ["Volumen: Zylinder plus Kegel", "V = V<sub>Z</sub> + V<sub>K</sub>", `V = πr²h₁ + ${F13}πr²h₂`, `V = π · ${SQ(r)} · ${n(h1)} + ${F13} · π · ${SQ(r)} · ${n(h2)}`, `V ≈ ${fmtD(rnd(V, 3), 3)}`],
             ["Oberfläche: Boden + Mantel des Zylinders + Mantel des Kegels", "O = G + M<sub>Z</sub> + M<sub>K</sub>", "O = πr² + 2πrh₁ + πrs", `O ≈ π · ${SQ(r)} + 2 · π · ${n(r)} · ${n(h1)} + π · ${n(r)} · ${n(s)}`, `O ≈ ${fmtD(rnd(O, 2), 2)}`]] }; },
       res: [["s", "s", 1, "c1"], ["V", "V", 3, "text"], ["O", "O", 2, "text"]],
-      merke: "Der Deckel des Zylinders und der Boden des Kegels liegen innen: Sie zählen <b>nicht</b> zur Oberfläche." },
+      ocheck: { out: ["Boden (πr²)", "Zylindermantel (2πrh₁)", "Kegelmantel (πrs)"], inn: ["Deckel Zylinder & Boden Kegel"] },
+      merke: "Deckel des Zylinders und Boden des Kegels liegen innen: Sie zählen <b>nicht</b> zur Oberfläche." },
     kh: { n: "Eistüte: Kegel mit Halbkugel", ic: "🍦", inp: [["r", 3, "c4"], ["h", 10, "c2"]],
       calc(v){ const r = v.r, h = v.h, s = R2(Math.hypot(h, r)), ap = Math.abs(s - Math.hypot(h, r)) > 1e-9;
         const V = Math.PI * r * r * h / 3 + 2 / 3 * Math.PI * r ** 3, O = Math.PI * r * s + 2 * Math.PI * r * r;
@@ -1500,7 +1832,17 @@ const KOERPER = (() => {
             ["Volumen: Kegel plus halbe Kugel", `V = V<sub>K</sub> + ${F12}V<sub>Ku</sub>`, `V = ${F13}πr²h + ${F12} · ${F43}πr³`, `V = ${F13} · π · ${SQ(r)} · ${n(h)} + ${F23} · π · ${n(r)}³`, `V ≈ ${fmtD(rnd(V, 3), 3)}`],
             ["Oberfläche: Mantel des Kegels + halbe Kugeloberfläche", `O = M<sub>K</sub> + ${F12}O<sub>Ku</sub>`, `O = πrs + ${F12} · 4πr² = πrs + 2πr²`, `O ≈ π · ${n(r)} · ${n(s)} + 2 · π · ${SQ(r)}`, `O ≈ ${fmtD(rnd(O, 2), 2)}`]] }; },
       res: [["s", "s", 1, "c1"], ["V", "V", 3, "text"], ["O", "O", 2, "text"]],
-      merke: "Der Grundkreis des Kegels ist von der Halbkugel bedeckt: Er zählt <b>nicht</b> zur Oberfläche." },
+      ocheck: { out: ["Mantel Kegel (πrs)", "Halbkugel (2πr²)"], inn: ["Grundkreis Kegel (Klebefläche)"] },
+      merke: "Der Grundkreis des Kegels liegt unter der Kugel: Er zählt <b>nicht</b> zur Oberfläche." },
+    zh: { n: "Tank: Zylinder mit Halbkugel", ic: "⛽", inp: [["r", 2, "c4"], ["h", 5, "c2"]],
+      calc(v){ const r = v.r, h = v.h;
+        const V = Math.PI * r * r * h + 2 / 3 * Math.PI * r ** 3, O = Math.PI * r * r + 2 * Math.PI * r * h + 2 * Math.PI * r * r;
+        return { vals: { V: rnd(V, 3), O: rnd(O, 2) }, approx: { V: true, O: true },
+          weg: [["Volumen: Zylinder plus halbe Kugel", `V = V<sub>Z</sub> + ${F12}V<sub>Ku</sub>`, `V = πr²h + ${F23}πr³`, `V = π · ${SQ(r)} · ${n(h)} + ${F23} · π · ${n(r)}³`, `V ≈ ${fmtD(rnd(V, 3), 3)}`],
+            ["Oberfläche: Boden + Zylindermantel + halbe Kugel", `O = G + M<sub>Z</sub> + ${F12}O<sub>Ku</sub>`, "O = πr² + 2πrh + 2πr² = 3πr² + 2πrh", `O ≈ 3 · π · ${SQ(r)} + 2 · π · ${n(r)} · ${n(h)}`, `O ≈ ${fmtD(rnd(O, 2), 2)}`]] }; },
+      res: [["V", "V", 3, "text"], ["O", "O", 2, "text"]],
+      ocheck: { out: ["Boden (πr²)", "Zylindermantel (2πrh)", "Halbkugel (2πr²)"], inn: ["Deckel Zylinder (Klebefläche)"] },
+      merke: "Der Deckel des Zylinders liegt unter der Halbkugel: Er zählt <b>nicht</b> zur Oberfläche." },
   };
   const newell = P => { let s = v3(0, 0, 0); for (let i = 0; i < P.length; i++) s = add(s, crs(P[i], P[(i + 1) % P.length])); return nrm(s); };
   /** Beschriftung, die auf der zur Kamera zeigenden Fläche einer Gruppe sitzt (c: Punkt im Inneren des Teilkörpers) */
@@ -1522,11 +1864,15 @@ const KOERPER = (() => {
     if (key === "zk"){ const r = v.r, h1 = v["h₁"], h2 = v["h₂"], s = R2(Math.hypot(h2, r));
       return keyify({ G: circ(r, "Boden des Zylinders"), Z: { name: "Rechteck", role: "Mantel des Zylinders (abgerollt)", cnt: 1, col: "accent", fig: { t: "rect", w: ["u", R2(2 * PI * r)], h: ["h₁", h1], wl: "u = 2πr" },
         calc: [{ t: "Mantel des Zylinders", f: "M_Z = 2 · π · r · h₁", s: `M_Z = 2 · π · ${n(r)} · ${n(h1)}`, x: 2 * PI * r * h1, d: 2 }] }, K: sector(r, h2, s, "h₂") }, "zz"); }
+    if (key === "zh"){ const r = v.r, h = v.h;
+      return keyify({ G: circ(r, "Boden des Zylinders"), Z: { name: "Rechteck", role: "Mantel des Zylinders (abgerollt)", cnt: 1, col: "accent", fig: { t: "rect", w: ["u", R2(2 * PI * r)], h: ["h", h], wl: "u = 2πr" },
+        calc: [{ t: "Mantel des Zylinders", f: "M_Z = 2 · π · r · h", s: `M_Z = 2 · π · ${n(r)} · ${n(h)}`, x: 2 * PI * r * h, d: 2 }] },
+        H: { name: "Halbkugel", role: "halbe Kugeloberfläche", cnt: 1, col: "c1", fig: { t: "sphere", r: ["r", r] }, calc: [{ t: "halbe Kugeloberfläche", f: "½ · O_{Ku} = 2 · π · r²", s: `½ · O_{Ku} = 2 · π · ${n(r)}²`, x: 2 * PI * r * r, d: 2 }] } }, "zt"); }
     const r = v.r, s = R2(Math.hypot(v.h, r));
     return keyify({ K: sector(r, v.h, s, "h"), H: { name: "Halbkugel", role: "halbe Kugeloberfläche", cnt: 1, col: "accent", fig: { t: "sphere", r: ["r", r] }, calc: [{ t: "halbe Kugeloberfläche", f: "½ · O_{Ku} = ½ · 4 · π · r²", s: `½ · O_{Ku} = 2 · π · ${n(r)}²`, x: 2 * PI * r * r, d: 2 }] } }, "zh");
   }
   function zkScene(key, v, p, T){
-    const polys = [], segs = [], labels = [], lift = ease(p), I = zkInfos(key, v), nums = T.nums, lab = T.chips.lab !== false;
+    const polys = [], segs = [], labels = [], lines = [], lift = ease(p), I = zkInfos(key, v), nums = T.nums, lab = T.chips.lab !== false;
     const ft = J => { const c = J.calc[J.calc.length - 1]; return `${J.role}\n${nums ? calcNum(c) : c.f}`; };
     const tag = (Q, J) => Q.map(q => Object.assign(q, { fi: J }));
     if (key === "wp"){
@@ -1535,7 +1881,7 @@ const KOERPER = (() => {
       const Qc = tag(solidPolys(cube, { col: "c3", alpha: 0.42 }), I.Q); polys.push(...Qc);
       const hollow = pyramid(base.map(([x, z]) => [x, z]), -h); hollow.V.forEach(P => P.y += a); hollow.F.shift();
       polys.push(...tag(solidPolys(hollow, { col: "c1", alpha: 0.55 }), I.M));
-      if (p > 0.01){ const pyr = pyramid(base, -h); pyr.V.forEach(P => P.y += a + up); polys.push(...tag(solidPolys(pyr, { col: "c2", alpha: 0.5 }), I.P)); labels.push({ p: v3(0, a + up - h / 2, 0), t: "herausgearbeitete Pyramide", col: "c2", size: 17, dy: -10 }); }
+      if (p > 0.01){ const pyr = pyramid(base, -h); pyr.V.forEach(P => P.y += a + up); polys.push(...tag(solidPolys(pyr, { col: "c2", alpha: 0.5 }), I.P)); segs.push({ a: v3(0, a + 0.05, 0), b: v3(0, a + up - h * 0.05, 0), col: "c2", w: 2.5, dash: [6, 5], alpha: lift }); labels.push({ p: v3(0, a + up - h / 2, 0), t: "herausgearbeitete Pyramide", col: "c2", size: 17, dy: -10 }); }
       if (lab){ labels.push(partLabel(Qc, v3(0, a / 2, 0), ft(I.Q), "c3")); labels.push({ p: v3(0, a - h * 0.35, 0), t: `M_P: 4 Dreiecke\n${nums ? calcNum(I.M.calc[1]) : I.M.calc[1].f}`, col: "c1", size: 16, border: true, head: true, dy: 40 }); }
       segs.push({ a: v3(-a / 2, 0, a / 2), b: v3(a / 2, 0, a / 2), col: "c3", w: 4, lab: "a", val: a }, { a: v3(0, a, 0), b: v3(0, a - h, 0), col: "c2", w: 4, lab: "h", val: v.h, dx: -28, dy: -18, dash: [8, 6] });
     } else if (key === "qp"){
@@ -1544,7 +1890,11 @@ const KOERPER = (() => {
       Qq.forEach(q => q.fi = q.g === "G" ? I.G : q.g === "D" ? null : I.S); Qq.forEach(q => { if (q.g === "G") q.col = "c3"; }); polys.push(...Qq);
       const pyr = pyramid(base, h2); pyr.V.forEach(P => P.y += h1 + up);
       const Qp = solidPolys(pyr, { col: "c1", alpha: 0.55 }).map((q, i) => i === 0 ? Object.assign(q, { col: p > 0.05 ? "c2" : "c1" }) : Object.assign(q, { fi: I.M })); polys.push(...Qp);
-      if (p > 0.05) labels.push({ p: v3(0, h1 + up / 2, 0), t: "Klebefläche zählt nicht", col: "c2", size: 17, alpha: lift });
+      if (p > 0.05){
+        const rPts = ringAt(base, h1 + up, 1.01); lines.push({ pts: rPts.concat([rPts[0]]), col: "c2", w: 3, dash: [8, 5], a: lift });
+        segs.push({ a: v3(0, h1, 0), b: v3(0, h1 + up, 0), col: "c2", w: 2.5, dash: [5, 5], alpha: lift });
+        labels.push({ p: v3(0, h1 + up / 2, 0), t: "↕ Klebefläche zählt nicht", col: "c2", size: 17, alpha: lift });
+      }
       if (lab){ labels.push(partLabel(Qq.filter(q => q.fi === I.S), v3(0, h1 / 2, 0), ft(I.S), "accent")); labels.push(partLabel(Qp.slice(1), v3(0, h1 + up + h2 / 3, 0), ft(I.M), "c1")); }
       segs.push({ a: v3(-a / 2, 0, a / 2), b: v3(a / 2, 0, a / 2), col: "c3", w: 4, lab: "a", val: a }, { a: v3(a / 2, 0, a / 2), b: v3(a / 2, h1, a / 2), col: "c2", w: 4, lab: "h₁", val: h1 }, { a: v3(0, h1 + up, 0), b: v3(0, h1 + up + h2, 0), col: "c1", w: 4, lab: "h₂", val: h2, dash: [8, 6] });
     } else if (key === "zk"){
@@ -1552,51 +1902,90 @@ const KOERPER = (() => {
       const Qz = solidPolys(prism(base, h1, { round: true }), { col: "accent", alpha: 0.4 }); Qz.forEach(q => { q.fi = q.g === "G" ? I.G : q.g === "D" ? null : I.Z; if (q.g === "G") q.col = "c3"; }); polys.push(...Qz);
       const k = pyramid(base, h2, { round: true }); k.V.forEach(P => P.y += h1 + up);
       const Qk = solidPolys(k, { col: "c1", alpha: 0.55 }).map((q, i) => i === 0 ? Object.assign(q, { col: p > 0.05 ? "c2" : "c1" }) : Object.assign(q, { fi: I.K })); polys.push(...Qk);
-      if (p > 0.05) labels.push({ p: v3(0, h1 + up / 2, 0), t: "Klebefläche zählt nicht", col: "c2", size: 17, alpha: lift });
+      if (p > 0.05){
+        const rPts = ringAt(base, h1 + up, 1.01); lines.push({ pts: rPts.concat([rPts[0]]), col: "c2", w: 3, dash: [8, 5], a: lift });
+        segs.push({ a: v3(0, h1, 0), b: v3(0, h1 + up, 0), col: "c2", w: 2.5, dash: [5, 5], alpha: lift });
+        labels.push({ p: v3(0, h1 + up / 2, 0), t: "↕ Klebefläche zählt nicht", col: "c2", size: 17, alpha: lift });
+      }
       if (lab){ labels.push(partLabel(Qz.filter(q => q.fi === I.Z), v3(0, h1 / 2, 0), ft(I.Z), "accent")); labels.push(partLabel(Qk.slice(1), v3(0, h1 + up + h2 / 3, 0), ft(I.K), "c1")); }
       segs.push({ a: v3(0, 0, 0), b: v3(r, 0, 0), col: "c4", w: 4, lab: "r", val: r }, { a: v3(r, 0, 0), b: v3(r, h1, 0), col: "c2", w: 4, lab: "h₁", val: h1, dx: 22 }, { a: v3(0, h1 + up, 0), b: v3(0, h1 + up + h2, 0), col: "c1", w: 4, lab: "h₂", val: h2, dash: [8, 6] });
+    } else if (key === "zh"){
+      const r = v.r, h = v.h, base = ngon(NR, r, Math.PI / 2), up = lift * r * 0.9;
+      const Qz = solidPolys(prism(base, h, { round: true }), { col: "accent", alpha: 0.42 });
+      Qz.forEach(q => { q.fi = q.g === "G" ? I.G : q.g === "D" ? null : I.Z; if (q.g === "G") q.col = "c3"; if (q.g === "D" && p > 0.05) q.col = "c2"; });
+      polys.push(...Qz);
+      const Qh = sphere(r, v3(0, h + up, 0), { col: "c1", alpha: 0.58, half: 1, fi: I.H }); polys.push(...Qh);
+      if (p > 0.05){
+        const rPts = ringAt(base, h + up, 1.01); lines.push({ pts: rPts.concat([rPts[0]]), col: "c2", w: 3, dash: [8, 5], a: lift });
+        segs.push({ a: v3(0, h, 0), b: v3(0, h + up, 0), col: "c2", w: 2.5, dash: [5, 5], alpha: lift });
+        labels.push({ p: v3(0, h + up / 2, 0), t: "↕ Deckel zählt nicht", col: "c2", size: 17, alpha: lift });
+      }
+      if (lab){ labels.push(partLabel(Qz.filter(q => q.fi === I.Z), v3(0, h / 2, 0), ft(I.Z), "accent")); labels.push({ p: v3(0, h + up + r * 1.15, 0), t: ft(I.H), col: "c1", size: 16, border: true, head: true }); }
+      segs.push({ a: v3(0, 0, 0), b: v3(r, 0, 0), col: "c4", w: 4, lab: "r", val: r }, { a: v3(r, 0, 0), b: v3(r, h, 0), col: "c2", w: 4, lab: "h", val: h, dx: 22 });
     } else {
       const r = v.r, h = v.h, base = ngon(NR, r, Math.PI / 2), up = lift * r * 0.9;
       const k = pyramid(base, -h, { round: true }); k.V.forEach(P => P.y += h);
       const Qk = solidPolys(k, { col: "c1", alpha: 0.5 }).map((q, i) => i === 0 ? Object.assign(q, { col: p > 0.05 ? "c2" : "c1", a: p > 0.05 ? 0.5 : 0.05 }) : Object.assign(q, { fi: I.K })); polys.push(...Qk);
       const Qh = sphere(r, v3(0, h + up, 0), { col: "accent", alpha: 0.55, half: 1, fi: I.H }); polys.push(...Qh);
-      if (p > 0.05) labels.push({ p: v3(0, h + up / 2, 0), t: "Kreis zählt nicht", col: "c2", size: 17, alpha: lift });
+      if (p > 0.05){
+        const rPts = ringAt(base, h + up, 1.01); lines.push({ pts: rPts.concat([rPts[0]]), col: "c2", w: 3, dash: [8, 5], a: lift });
+        segs.push({ a: v3(0, h, 0), b: v3(0, h + up, 0), col: "c2", w: 2.5, dash: [5, 5], alpha: lift });
+        labels.push({ p: v3(0, h + up / 2, 0), t: "↕ Kreis zählt nicht", col: "c2", size: 17, alpha: lift });
+      }
       if (lab){ labels.push(partLabel(Qk.slice(1), v3(0, h * 0.6, 0), ft(I.K), "c1")); labels.push({ p: v3(0, h + up + r * 1.15, 0), t: ft(I.H), col: "accent", size: 16, border: true, head: true }); }
       segs.push({ a: v3(0, h, 0), b: v3(r, h, 0), col: "c4", w: 4, lab: "r", val: r }, { a: v3(0, 0, 0), b: v3(0, h, 0), col: "c2", w: 4, lab: "h", val: h, dash: [8, 6] });
     }
     if (nums) segs.forEach(s => { if (s.val !== undefined) s.lab = cmT(s.val); });
-    polys.forEach(q => { if (q.fi && q.fi.key === T.selKey) q.hl = true; });
-    return { polys, segs, labels };
+    polys.forEach(q => {
+      if (q.fi && q.fi.key === T.selKey) q.hl = true;
+      else if (q.fi && q.fi.key === T.hoverKey) q.hov = true;
+    });
+    return { polys, segs, labels, lines, floor: floorLines(Math.max(v.a || v.r * 2 || 4, 4) * 1.1, 0, 0.7) };
   }
-  topic({ id: "k-zusammen", title: "Zusammengesetzte Körper", sub: "V: Summe oder Differenz der Teilkörper. O: Summe der Flächen, die man außen sieht.",
+  topic({ id: "k-zusammen", title: "Zusammengesetzte Körper", sub: "V: Summe oder Differenz. O: Nur Flächen, die man außen sieht.",
     top: `<div class="kgal kzk">${Object.keys(ZK).map((k, i) => `<button class="btn" data-z="${k}" aria-pressed="${i === 0}"><span class="ic">${ZK[k].ic}</span>${ZK[k].n}${ZK[k].buch ? " 📗" : ""}</button>`).join("")}</div>`,
     init(T){
       T.k = "wp"; T.p = 0; T.v = {}; Object.keys(ZK).forEach(k => { T.v[k] = {}; ZK[k].inp.forEach(([n0, d]) => T.v[k][n0] = d); });
       const A = T.pane("ani"), C = T.pane("rech");
-      A.innerHTML = `<div class="kpc"></div><div class="kdims"></div><div class="hnote kmerke"></div><div class="results kres"></div><div class="hnote ktap">👆 Tippe im Bild auf eine Fläche: Sie wird einzeln mit ihrer Formel gezeigt.</div>`;
-      T.chips.lab = true; T.setChips([{ k: "lab", label: "Flächen beschriften", col: K.accent }]);
-      C.innerHTML = `<div class="hnote">🧮 Trage die Maße ein. Der Rechenweg folgt der Schreibweise im Buch.</div><div class="row3 kin"></div><div class="warn kwarn"></div><div class="results kres2"></div><details open><summary>Rechenweg</summary><div class="steps kweg"></div></details>`;
+      A.innerHTML = `<div class="kpc"></div><div class="kdims"></div><div class="kocheck"></div><div class="hnote kmerke"></div><div class="results kres"></div><div class="hnote ktap">👆 Tippe auf eine Fläche im Bild für Form &amp; Formel.</div>`;
+      T.chips.lab = true; T.setChips([{ k: "lab", label: "Flächen", col: K.accent }]);
+      C.innerHTML = `<div class="hnote">🧮 Trage die Maße ein. Der Rechenweg folgt dem Buch.</div><div class="row3 kin"></div><div class="warn kwarn"></div><div class="results kres2"></div><details open><summary>Rechenweg</summary><div class="steps kweg"></div></details>`;
       T.ph = phaseCtl(T, A.querySelector(".kpc"), { title: "Teilkörper trennen", names: ["zusammen", "getrennt"], sym: "↕", get: () => T.p, set: v => T.p = v, speed: 0.8,
-        hint: v => v < 0.03 ? "Der zusammengesetzte Körper." : "Die Teilkörper werden getrennt. Rot: Fläche, die innen liegt." });
+        hint: v => v < 0.03 ? "Der zusammengesetzte Körper." : "Getrennt. Rot gestrichelt: liegt innen (zählt nicht)." });
       const build = () => { const z = ZK[T.k], box = A.querySelector(".kdims"); box.innerHTML = "";
         T.dimc = z.inp.map(([k, , c]) => dimCtl(T, box, { name: k, label: `<span style="color:${col(c)}">${k}</span>`, min: 1, max: 12, step: 0.5, get: () => T.v[T.k][k], set: v => { T.v[T.k][k] = clamp(v, 1, 12); syncIn(); }, hint: () => "" }));
+        const oc = z.ocheck;
+        const ocEl = A.querySelector(".kocheck");
+        if (ocEl && oc){
+          ocEl.innerHTML = `<div class="kocheck-t">Checkliste Oberfläche O</div>`
+            + oc.out.map(t => `<div class="kocheck-row is-out">✅ ${HT(t)}</div>`).join("")
+            + oc.inn.map(t => `<div class="kocheck-row is-in">❌ ${HT(t)}</div>`).join("");
+        }
         A.querySelector(".kmerke").innerHTML = "💡 " + z.merke;
-        C.querySelector(".kin").innerHTML = z.inp.map(([k, , c]) => `<div class="fld"><label for="kz-${k}"><span style="color:${col(c)}">${k}</span> (cm)</label><input id="kz-${k}" data-k="${k}" inputmode="decimal" value="${fmt(T.v[T.k][k])}"></div>`).join(""); };
+        C.querySelector(".kin").innerHTML = z.inp.map(([k, , c]) => `<div class="fld"><label for="kz-${k}"><span style="color:${col(c)}">${k}</span> (cm)</label><input id="kz-${k}" data-k="${k}" class="is-geg" inputmode="decimal" value="${fmt(T.v[T.k][k])}"></div>`).join(""); };
       const syncIn = () => $$(".kin input", C).forEach(i => { if (document.activeElement !== i) i.value = fmt(T.v[T.k][i.dataset.k]); });
       T.rebuild = build;
-      C.addEventListener("input", e => { const i = e.target.closest("input"); if (!i) return; const x = Number(i.value.replace(",", ".")); i.classList.toggle("bad", !(x > 0)); if (x > 0){ T.v[T.k][i.dataset.k] = x; T.update(); } });
+      C.addEventListener("input", e => { const i = e.target.closest("input"); if (!i) return; const x = Number(i.value.replace(",", ".")); i.classList.toggle("bad", !(x > 0)); i.classList.toggle("is-geg", x > 0); if (x > 0){ T.v[T.k][i.dataset.k] = x; T.update(); } });
       T.q(".kzk").addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b) return; T.k = b.dataset.z; $$(".kzk button", T.sec).forEach(x => x.setAttribute("aria-pressed", x === b)); T.stop(); T.p = 0; build(); T.update(); });
       build();
     },
     update(T){
       const z = ZK[T.k], v = T.v[T.k], R = z.calc(v), w = z.check ? z.check(v) : "";
       T.ph.show(); T.dimc.forEach((c, i) => c.show(v[z.inp[i][0]]));
-      const rh = z.res.map(([k, t, d, c]) => res(col(c), { hs: "Höhe der Seitenfläche", s: "Mantellinie", V: "Volumen", O: "Oberfläche" }[k], `${t} ${R.approx[k] ? "≈" : "="} ${fmtD(R.vals[k], d)} ${unitOf(d, "cm")}`)).join("");
+      const rh = z.res.map(([k, t, d, c]) => {
+        const cls = (k === "V" || k === "O") ? "is-final" : "is-mid";
+        const html = res(col(c), { hs: "Höhe der Seitenfläche", s: "Mantellinie", V: "Volumen", O: "Oberfläche" }[k], `${t} ${R.approx[k] ? "≈" : "="} ${fmtD(R.vals[k], d)} ${unitOf(d, "cm")}`);
+        return html.replace('class="res"', `class="res ${cls}"`);
+      }).join("");
       T.pane("ani").querySelector(".kres").innerHTML = w ? `<div class="warn">${w}</div>` : rh;
       T.pane("rech").querySelector(".kwarn").innerHTML = w;
       T.pane("rech").querySelector(".kres2").innerHTML = w ? "" : rh;
       T.pane("rech").querySelector(".kweg").innerHTML = w ? "" : `<div class="kgeg"><b>Gegeben:</b> ${z.inp.map(([k]) => `${k} = ${fmt(v[k])} cm`).join("; ")}</div>` +
-        R.weg.map(b => `<div class="kblk"><h4>${b[0]}</h4>${b.slice(1).map(l => `<div class="m">${l}</div>`).join("")}</div>`).join("") +
+        R.weg.map((b, bi) => {
+          const isFinal = bi > 0 || !z.res.some(([rk]) => rk === "hs" || rk === "s");
+          const lcls = isFinal ? "kres-final" : "kres-mid";
+          return `<div class="kblk"><h4>${b[0]}</h4>${b.slice(1).map((l, li) => `<div class="m${li === b.length - 2 ? " " + lcls : ""}">${l}</div>`).join("")}</div>`;
+        }).join("") +
         `<div class="ksatz">V beträgt ${fmtD(R.vals.V, 3)} cm³.<br>O beträgt ${fmtD(R.vals.O, 2)} cm².</div>`;
       T.cap(`${z.ic} ${z.n}`);
     },
