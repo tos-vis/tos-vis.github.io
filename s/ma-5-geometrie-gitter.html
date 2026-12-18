@@ -172,7 +172,8 @@ main{overflow:hidden;min-width:0}
 #v-elektromotor iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:var(--bg)}
 .phv.on{display:flex;flex-direction:column}
 .phv iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:var(--bg)}
-.phv .mbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch;padding:3px 8px;gap:3px}
+.phv .mbar{flex-wrap:nowrap;overflow:hidden;padding:3px 8px;gap:6px}
+.phv .mbar .mtabs{display:flex;align-items:center;gap:3px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .phv .mbar .btn{font-size:11.5px;min-height:25px;white-space:nowrap;flex:none;padding:0 7px;border-radius:4px}
 .phv .mbar .btn[aria-pressed="true"]{background:var(--nav-soft);color:#fff;border-color:var(--nav);box-shadow:inset 0 -2px 0 var(--nav)}
 .mbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px var(--gap);border-bottom:1px solid var(--line);background:var(--surface)}
@@ -183,7 +184,7 @@ main{overflow:hidden;min-width:0}
 @keyframes mfill{from{width:0}to{width:100%}}
 .mbar .note{color:var(--muted);font-size:11.5px;margin-left:auto}
 .mbar .mat{display:flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:nowrap;flex:none}
-.phv .mbar .mat{position:sticky;right:0;background:var(--surface);padding-left:6px;box-shadow:-10px 0 12px var(--surface)}
+.phv .mbar .mat{position:static;flex:none;margin-left:0;padding-left:6px;border-left:1px solid var(--line);background:transparent}
 .mbar .mat[hidden],.mbar .mat .btn[hidden]{display:none}
 body.export .exinfo .btn{min-height:32px;font-size:13px;align-self:center}
 body.export .exinfo .btn[hidden]{display:none}
@@ -418,6 +419,11 @@ kbd{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--l
 .kv .kcap[hidden]{display:none}
 .kv .overlay .kbtn{min-height:34px;font-size:13.5px;background:rgba(22,29,35,.92)}
 .kv .overlay .kbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+body.hell .kv .kcap{background:rgba(255,255,255,.94);color:var(--text);border-color:var(--line)}
+body.hell .kv .overlay .kbtn{background:rgba(255,255,255,.94);color:var(--text);border-color:var(--line)}
+body.hell .kv .overlay .kbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+body.hell .kv .overlay .knumb[aria-pressed="true"]{background:var(--c1);color:#fff;border-color:var(--c1)}
+body.hell .kv .formula .cur:hover,body.hell .kv .kblk:hover,body.hell .kv .ksatz:hover{background:rgba(15,23,42,.06)}
 .kv .stage canvas{cursor:grab}
 .kmode button,.kview button,.kform button{font-size:13px}
 .kpane[hidden]{display:none}
@@ -477,7 +483,7 @@ table.kt th{font-size:14.5px;color:var(--text)}
 .kptools .knumb[aria-pressed="true"]{background:var(--c1);border-color:var(--c1);color:#1a1500}
 .kpb{overflow:auto;padding:16px 20px}
 .kfi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
-.kfig svg{width:100%;height:auto;display:block;background:#141a17;border-radius:12px}
+.kfig svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .kfrole{font-size:20px;color:var(--muted);margin-bottom:10px}
 .kfrole b{color:var(--text)}
 .kfstep{background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-bottom:10px}
@@ -683,7 +689,7 @@ body.praes .lern.dock-plen{padding-top:8px}
 <noscript style="grid-column:1/-1"><div style="position:relative;z-index:200;margin:0;padding:24px 20px;background:#fff7d6;color:#1a1400;font:22px/1.5 system-ui,sans-serif;border-bottom:4px solid #b58900"><b>Diese Seite braucht JavaScript.</b> Du siehst gerade nur eine Vorschau. Öffne die Datei in einem Browser (Chrome, Safari, Firefox). iPhone/iPad: Falls das nicht geht, frag nach dem Link.</div></noscript>
 <header class="top">
   <button id="nav-tog" aria-expanded="true" title="Menü links ein-/ausklappen (Taste M)" aria-label="Menü ein- oder ausklappen">☰</button>
-  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.186</span></div>
+  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.187</span></div>
   <div class="exinfo"><b id="ex-t"></b><span id="ex-k"></span><button class="btn" id="ex-ab" hidden>📄 Arbeitsblatt</button></div>
   <div class="faecher" role="group" aria-label="Fach">
     <button class="fach" data-fach="mathe" aria-pressed="false"><span aria-hidden="true">∑</span>Mathe</button>
@@ -1014,7 +1020,7 @@ body.praes .lern.dock-plen{padding-top:8px}
 
 <script>
 "use strict";
-const EXPORT = {"id": "ma-5-geometrie-gitter", "titel": "Quadratgitter", "fach": "mathe", "klasse": 5, "stand": "18.12.2026", "version": "v2.0.186", "physik": null, "abPdf": "./ma-5-geometrie-gitter-ab.pdf"};
+const EXPORT = {"id": "ma-5-geometrie-gitter", "titel": "Quadratgitter", "fach": "mathe", "klasse": 5, "stand": "18.12.2026", "version": "v2.0.187", "physik": null, "abPdf": "./ma-5-geometrie-gitter-ab.pdf"};
 const EXPORT_KIT = "";
 /* Export-Modus (Schülerdatei): fest Schülermodus, genau eine Einheit, keine Navigation */
 if (EXPORT) document.body.classList.add("export", "schueler");
@@ -3402,11 +3408,15 @@ const MAT = {};
 /* ================= Physik-, Informatik- & neue Mathe-Animationen (von build.py eingesammelt) ================= */
 function PhysikEmbed(id, SRCS, IDS){
   const sec = document.getElementById("v-" + id), fr = sec.querySelector("iframe"), bs = [...sec.querySelectorAll(".mbar .btn")];
+  const bar = sec.querySelector(".mbar");
+  const mtabs = document.createElement("div"); mtabs.className = "mtabs";
+  bs.forEach(b => mtabs.appendChild(b));
+  bar.appendChild(mtabs);
   let cur = -1;
   /* Arbeitsblatt immer direkt erreichbar: Sonder-Material aus MAT["<id>:<kennung>"] (V1/V2) oder live aus DRUCK */
   const mat = document.createElement("span"); mat.className = "mat";
   mat.innerHTML = `<button class="btn" data-m="ab">📄 Arbeitsblatt</button><button class="btn hold nurL" data-m="loes" hidden title="2 Sekunden gedrückt halten">🔒 Lösung (halten)</button>`;
-  sec.querySelector(".mbar").appendChild(mat);
+  bar.appendChild(mat);
   const matJetzt = () => (IDS && cur >= 0 && MAT[id + ":" + IDS[cur]]) || null;
   mat.querySelector('[data-m="ab"]').addEventListener("click", () => {
     const m = matJetzt();

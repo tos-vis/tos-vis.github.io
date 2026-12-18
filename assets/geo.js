@@ -72,21 +72,26 @@ function makeGrid(cfg){
   /** Geodreieck: Mitte der langen Kante M, Richtung der Kante d, Spitze zeigt nach n */
   G.geo = (ctx, M, d, n, o = {}) => {
     d = V.unit(d); n = V.unit(n); const L = 8;
+    const hell = document.body.classList.contains("hell");
+    const colGeo = hell ? (K.nav || "#0369a1") : "#9fd3ff";
+    const fillGeo = hell ? "rgba(3,105,161,.14)" : "rgba(170,215,255,.16)";
+    const dashGeo = hell ? "rgba(3,105,161,.75)" : "rgba(159,211,255,.8)";
+    const parGeo = hell ? "rgba(3,105,161,.35)" : "rgba(159,211,255,.28)";
     const h1 = V.add(M, V.mul(d, -L)), h2 = V.add(M, V.mul(d, L)), ap = V.add(M, V.mul(n, L));
     const P = p => [G.X(p.x), G.Y(p.y)];
     ctx.save();
-    ctx.fillStyle = "rgba(170,215,255,.16)"; ctx.strokeStyle = "#9fd3ff"; ctx.lineWidth = 2;
+    ctx.fillStyle = fillGeo; ctx.strokeStyle = colGeo; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(...P(h1)); ctx.lineTo(...P(h2)); ctx.lineTo(...P(ap)); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.setLineDash([6, 5]); ctx.strokeStyle = "rgba(159,211,255,.8)"; ctx.beginPath(); ctx.moveTo(...P(M)); ctx.lineTo(...P(ap)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = dashGeo; ctx.beginPath(); ctx.moveTo(...P(M)); ctx.lineTo(...P(ap)); ctx.stroke(); ctx.setLineDash([]);
     for (let k = 1; k < L; k++){   // Hilfslinien (parallel zur langen Kante)
       const a = V.add(V.add(M, V.mul(n, k)), V.mul(d, -(L - k))), b = V.add(V.add(M, V.mul(n, k)), V.mul(d, L - k));
-      ctx.strokeStyle = o.hl === k ? K.accent : "rgba(159,211,255,.28)"; ctx.lineWidth = o.hl === k ? 3 : 1;
+      ctx.strokeStyle = o.hl === k ? K.accent : parGeo; ctx.lineWidth = o.hl === k ? 3 : 1;
       ctx.beginPath(); ctx.moveTo(...P(a)); ctx.lineTo(...P(b)); ctx.stroke();
     }
-    ctx.strokeStyle = "#9fd3ff"; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.strokeStyle = colGeo; ctx.lineWidth = 1.5; ctx.beginPath();
     for (let k = -L + 1; k < L; k++){ const p = V.add(M, V.mul(d, k)), q = V.add(p, V.mul(n, k % 2 ? 0.25 : 0.45)); ctx.moveTo(...P(p)); ctx.lineTo(...P(q)); }
     ctx.stroke();
-    G.txt(ctx, "Geodreieck", V.add(M, V.mul(n, 3.2)), "#9fd3ff", { size: 14, bg: false });
+    G.txt(ctx, "Geodreieck", V.add(M, V.mul(n, 3.2)), colGeo, { size: 14, bg: false });
     ctx.restore();
   };
   return G;
@@ -94,12 +99,13 @@ function makeGrid(cfg){
 
 function geoTopic(cfg){
   const sec = document.createElement("section"); sec.className = "view"; sec.id = "v-" + cfg.id;
+  const needsReset = !!(cfg.points && !String(cfg.controls || "").includes('data-act="clear"'));
   sec.innerHTML = `<div class="layout">
     <div class="card stage"><canvas aria-label="${cfg.title}"></canvas><div class="tafel" hidden></div><div class="chips"></div></div>
     <aside class="card panel">
       <div class="phead"><h2>${cfg.title}</h2><div class="sub">${cfg.sub}</div></div>
       <div class="seg gmode"><button data-v="ent" aria-pressed="true">🔍 Entdecken</button><button data-v="ple">👥 Plenum</button><button data-v="heft">📒 Heft</button></div>
-      <div class="gpane" data-p="ent">${cfg.controls}</div>
+      <div class="gpane" data-p="ent">${cfg.controls}${needsReset ? `<div class="foot"><button class="btn" data-act="__reset">↺ Zurücksetzen</button></div>` : ""}</div>
       <div class="gpane" data-p="ple" hidden></div>
       <div class="gpane" data-p="heft" hidden><div class="hnote">📒 <b>Sicherung:</b> Das Tafelbild steht links groß. Schreibt den Merksatz ab und zeichnet die Skizze mit Geodreieck ins Heft.</div>${cfg.heft.extra || ""}</div>
     </aside></div>`;
@@ -140,8 +146,20 @@ function geoTopic(cfg){
     sg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
     cfg.seg(T, sg.dataset.k, b.dataset.v); T.update();
   }));
-  q('.gpane[data-p="ent"]').addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && cfg.act){ cfg.act(T, b.dataset.act); T.update(); } });
-  if (cfg.chips) chips(`#v-${cfg.id} .chips`, cfg.chips, T.v, () => T.update());
+  const showChips = () => { if (cfg.chips) chips(`#v-${cfg.id} .chips`, cfg.chips, T.v, () => T.update()); };
+  q('.gpane[data-p="ent"]').addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    if (b.dataset.act === "__reset"){
+      cfg.init(T);
+      sec.querySelectorAll('.gpane[data-p="ent"] .seg[data-k]').forEach(sg => {
+        const k = sg.dataset.k;
+        sg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === String(T.v[k]))));
+      });
+      showChips(); T.update(); return;
+    }
+    if (cfg.act){ cfg.act(T, b.dataset.act); T.update(); }
+  });
+  showChips();
 
   /* Ziehen und Tippen */
   let drag = null, downPos = null;
@@ -194,7 +212,24 @@ function geoTopic(cfg){
   T.feedback = (ok, text) => { T.fb = text || (ok ? "✓ Richtig!" : "✗ Noch nicht. Versucht es noch einmal."); T.fbc = ok ? "ok" : "no"; };
   loadTask(0);
   T.update();
-  MODS[cfg.id] = { S, show: () => T.update() };
+  MODS[cfg.id] = {
+    S, show: () => T.update(),
+    sub: () => T.mode === "ent" ? null : T.mode,
+    sel: v => setMode({ entdecken: "ent", plenum: "ple", heft: "heft" }[v] || v),
+    key: e => {
+      if (T.mode === "ple"){
+        const t = cfg.tasks[T.task];
+        if (e.key === "ArrowRight"){ e.preventDefault(); return loadTask(T.task + 1); }
+        if (e.key === "ArrowLeft"){ e.preventDefault(); return loadTask(T.task - 1); }
+        if (e.key === " " && !document.body.classList.contains("schueler") && T.step < t.steps.length){
+          e.preventDefault(); T.step++; if (t.onStep) t.onStep(T, T.step); renderTask(); S.draw();
+        }
+      } else if (T.mode === "ent" && (cfg.id === "g-senkrecht" || cfg.id === "g-parallel")){
+        if (e.key === "ArrowRight"){ e.preventDefault(); cfg.act(T, "knext"); T.update(); }
+        if (e.key === "ArrowLeft"){ e.preventDefault(); cfg.act(T, "kprev"); T.update(); }
+      }
+    }
+  };
   return T;
 }
 
@@ -579,7 +614,7 @@ function symTopic(o){
       }
       ctx.fillStyle = mark && mark.has(k) ? "rgba(251,113,133,.85)" : typeof col === "function" ? col(k) : col;
       ctx.beginPath(); pts.forEach((p, n) => n ? ctx.lineTo(G.X(p.x), G.Y(p.y)) : ctx.moveTo(G.X(p.x), G.Y(p.y))); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(13,18,16,.7)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = K.bg || "#0c1013"; ctx.lineWidth = 1; ctx.stroke();
     });
     ctx.restore();
   }
@@ -726,7 +761,7 @@ function vDrawFig(ctx, G, pts, nm, strich, col, fill){
 function vDrawAll(ctx, G, fig, dx, dy, o = {}){
   const P = fig.p, Q = vShift(P, dx, dy), nm = fig.n;
   if (o.conn !== false && (dx || dy)) Q.forEach((q, i) => i && G.line(ctx, P[i], q, "seg", K.c3, 2.5, [7, 6]));
-  vDrawFig(ctx, G, P, nm, false, K.text, "rgba(230,237,243,.10)");
+  vDrawFig(ctx, G, P, nm, false, K.text, document.body.classList.contains("hell") ? "rgba(15,23,42,.10)" : "rgba(230,237,243,.10)");
   if (o.bild !== false) vDrawFig(ctx, G, Q, nm, true, K.accent, "rgba(61,220,132,.22)");
   if (dx || dy) arrow(ctx, G.X(P[0].x), G.Y(P[0].y), G.X(Q[0].x), G.Y(Q[0].y), K.c1, 4.5, 15);
   return Q;

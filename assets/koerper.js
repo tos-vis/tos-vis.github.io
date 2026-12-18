@@ -573,7 +573,7 @@ const KOERPER = (() => {
     T.kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
     /** Wert weich zu einem Ziel bewegen */
     T.animate = (get, set, to, speed, done) => { T.anim = { get, set, to, speed, done }; T.kick(); };
-    T.stop = () => { T.anim = null; $$(".pbtn.play", sec).forEach(b => b.setAttribute("aria-pressed", "false")); };
+    T.stop = () => { T.anim = null; if (T._sbTimer){ clearTimeout(T._sbTimer); T._sbTimer = 0; } if (T._sbPlay){ T._sbPlay(false); } $$(".pbtn.play", sec).forEach(b => b.setAttribute("aria-pressed", "false")); };
     T.update = (fromLoop) => { if (cfg.update) cfg.update(T, fromLoop); S.draw(); };
     /* Ansicht drehen mit Finger/Maus */
     if (!cfg.flat){
@@ -633,7 +633,17 @@ const KOERPER = (() => {
     MODS[cfg.id] = {
       S, show: () => { T.visible = true; T.update(); T.kick(); }, hide: () => { T.visible = false; },
       sub: () => T.mode === modes[0] ? null : T.mode, sel: v => { const m = { animation: "ani", rechner: "rech", plenum: "ple" }[v] || v; T.setMode(m); },
-      key: e => { if (cfg.key) cfg.key(T, e); },
+      key: e => {
+        if (T.mode === "ple"){
+          const L = cfg.plenum(T), t = L[P.k];
+          if (e.key === "ArrowRight"){ e.preventDefault(); return T.loadTask(P.k + 1); }
+          if (e.key === "ArrowLeft"){ e.preventDefault(); return T.loadTask(P.k - 1); }
+          if (e.key === " " && !document.body.classList.contains("schueler") && P.step < t.steps.length){
+            e.preventDefault(); P.step++; if (t.onStep) t.onStep(T, P.step); renderTask(); T.update(); return;
+          }
+        }
+        if (cfg.key) cfg.key(T, e);
+      },
     };
     return T;
   }
@@ -1325,10 +1335,32 @@ const KOERPER = (() => {
         const d = T.d[T.k], ks = SB[T.k].dims;
         T.dimc = ks.map(([k, mn, mx, c]) => dimCtl(T, box, { name: k, label: `<span style="color:${col(c)}">${k}</span>`, min: mn, max: mx, step: 0.5, get: () => d[k], set: v => d[k] = clamp(v, mn, mx), hint: () => `${fmt(d[k])} cm = ${fmt(d[k] * 2)} Kästchen` })); };
       T.dims = dims; dims();
+      const setPlay = on => {
+        T._sbPlaying = !!on;
+        const pb = A.querySelector('[data-s="play"]');
+        if (pb){ pb.textContent = on ? "⏸ Stopp" : "▶ Alle Schritte zeigen"; pb.setAttribute("aria-pressed", String(!!on)); }
+      };
+      T._sbPlay = setPlay;
       const go = s => { T.stop(); T.step = clamp(s, 0, STEPS[T.k].length); T.prog = 0; T.animate(() => T.prog, v => T.prog = v, 1, 1.3); T.update(); };
       T.go = go;
       A.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const s = b.dataset.s;
-        if (s === "play"){ T.stop(); T.step = 0; const next = () => { if (T.step < STEPS[T.k].length){ T.step++; T.prog = 0; T.animate(() => T.prog, v => T.prog = v, 1, 0.8, () => setTimeout(() => T.visible && T.step < STEPS[T.k].length && !T.anim && next(), 500)); T.update(); } }; next(); }
+        if (s === "play"){
+          if (T._sbPlaying){ T.stop(); return; }
+          T.stop(); T.step = 0; setPlay(true);
+          const next = () => {
+            if (!T._sbPlaying) return;
+            if (T.step < STEPS[T.k].length){
+              T.step++; T.prog = 0;
+              T.animate(() => T.prog, v => T.prog = v, 1, 0.8, () => {
+                if (!T._sbPlaying) return;
+                if (T.step < STEPS[T.k].length) T._sbTimer = setTimeout(() => { T._sbTimer = 0; if (T.visible && T._sbPlaying && !T.anim) next(); }, 500);
+                else setPlay(false);
+              });
+              T.update();
+            } else setPlay(false);
+          };
+          next();
+        }
         else if (s === "0") go(0); else go(T.step + +s); });
       T.q(".kschr").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; T.k = b.dataset.v; $$(".kschr button", T.sec).forEach(x => x.setAttribute("aria-pressed", x === b)); T.stop(); T.step = 0; T.prog = 1; dims(); T.update(); });
     },
@@ -1369,8 +1401,10 @@ const KOERPER = (() => {
       ch = { pyr: Math.max(d.a, d.a / 2 + 2 * d.h), keg: d.r + 2 * d.h, zyl: 2 * d.r + 2 * d.h, qua: 2 * d.c + d.b, pri: d.b + 2 * d.h }[T.k];
     const s = Math.max(6, Math.min((W - 30) / (cw + 8), (H - 30) / (ch + 6)));
     const cols = Math.floor(W / s), rows = Math.floor(H / s), ox = (W - cols * s) / 2, oy = (H - rows * s) / 2;
+    const placer = typeof createLabelPlacer === "function" ? createLabelPlacer(W, H, 5) : null;
+    if (placer) placer.add(0, 0, Math.min(340, W * 0.45), 54);
     ctx.save(); ctx.fillStyle = K.bg || "#0c1013"; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = K.grid || "rgba(160,200,255,.13)"; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i <= cols; i++){ const x = Math.round(ox + i * s) + .5; ctx.moveTo(x, oy); ctx.lineTo(x, oy + rows * s); }
     for (let j = 0; j <= rows; j++){ const y = Math.round(oy + j * s) + .5; ctx.moveTo(ox, y); ctx.lineTo(ox + cols * s, y); }
     ctx.stroke();
@@ -1379,37 +1413,37 @@ const KOERPER = (() => {
     const X = k => ox + (gx + k) * s, Y = k => oy + (gy - k) * s;
     const seg = (p, q, c, o = {}) => { const t = o.t ?? 1; if (t <= 0) return; ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[0] + (q[0] - p[0]) * t), Y(p[1] + (q[1] - p[1]) * t)); ctx.stroke(); ctx.setLineDash([]); };
-    const pt = (p, name, c, dx = 0, dy = 0) => { ctx.fillStyle = col(c); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 5, 0, 7); ctx.fill(); if (name) label(ctx, name, X(p[0]) + dx, Y(p[1]) + dy, c, { size: 20, W, H }); };
+    const pt = (p, name, c, dx = 0, dy = 0) => { ctx.fillStyle = col(c); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 5, 0, 7); ctx.fill(); if (name) label(ctx, name, X(p[0]) + dx, Y(p[1]) + dy, c, { size: 20, W, H, placer }); };
     const tt = k => st > k ? 1 : st === k ? pr : 0;   // Fortschritt von Schritt k (1-basiert)
     const ellC = (Mx, My, ea, eb, t0, t1, c, o = {}) => { ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.beginPath();
       for (let i = 0; i <= 60; i++){ const t = t0 + (t1 - t0) * i / 60, x = X(Mx + ea * Math.cos(t)), y = Y(My + eb * Math.sin(t)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.setLineDash([]); };
     if (T.k === "qua"){
       const a = d.a * 2, b = d.b, c = d.c * 2, A = [0, 0], B = [a, 0], C = [a + b, b], D = [b, b], E = [0, c], F = [a, c], G = [a + b, b + c], Hh = [b, b + c];
       if (st >= 1){ [[A, B], [B, F], [F, E], [E, A]].forEach(([p, q]) => seg(p, q, "text", { t: tt(1) }));
-        label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H }); label(ctx, `c = ${fmt(d.c)} cm`, X(0) - 64, Y(c / 2), "c2", { size: 19, W, H }); }
-      if (st >= 2){ [[B, C], [F, G], [E, Hh]].forEach(([p, q]) => seg(p, q, "text", { t: tt(2) })); if (tt(2) > 0.9) label(ctx, `b: ${fmt(b)} Kästchen schräg`, X(a + b / 2) + 80, Y(b / 2), "c1", { size: 17, W, H }); }
+        label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H, placer }); label(ctx, `c = ${fmt(d.c)} cm`, X(0) - 64, Y(c / 2), "c2", { size: 19, W, H, placer }); }
+      if (st >= 2){ [[B, C], [F, G], [E, Hh]].forEach(([p, q]) => seg(p, q, "text", { t: tt(2) })); if (tt(2) > 0.9) label(ctx, `b: ${fmt(b)} Kästchen schräg`, X(a + b / 2) + 80, Y(b / 2), "c1", { size: 17, W, H, placer }); }
       if (st >= 3){ seg(C, G, "text", { t: tt(3) }); seg(G, Hh, "text", { t: tt(3) }); }
       if (st >= 4){ [[A, D], [D, C], [D, Hh]].forEach(([p, q]) => seg(p, q, "text", { t: tt(4), w: 3, dash: true })); }
     } else if (T.k === "pri"){
       const a = d.a * 2, b = d.b, h = d.h * 2, A = [0, 0], B = [a, 0], C = [b, b], A2 = [0, h], B2 = [a, h], C2 = [b, b + h], hid = st >= 4;
-      if (st >= 1){ seg(A, B, "text", { t: tt(1) }); label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H }); }
-      if (st >= 2){ seg(A, C, "text", { t: tt(2), dash: hid, w: hid ? 3 : 4 }); seg(B, C, "text", { t: tt(2), dash: hid, w: hid ? 3 : 4 }); if (st === 2 && tt(2) > 0.9) label(ctx, `b: ${fmt(b)} Kästchen schräg`, X(b / 2) - 90, Y(b / 2) - 6, "c3", { size: 17, W, H }); }
-      if (st >= 3){ seg(A, A2, "text", { t: tt(3) }); seg(B, B2, "text", { t: tt(3) }); seg(C, C2, "text", { t: tt(3), dash: hid, w: hid ? 3 : 4 }); if (tt(3) > 0.9) label(ctx, `h = ${fmt(d.h)} cm`, X(a) + 60, Y(h / 2), "c2", { size: 19, W, H }); }
+      if (st >= 1){ seg(A, B, "text", { t: tt(1) }); label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H, placer }); }
+      if (st >= 2){ seg(A, C, "text", { t: tt(2), dash: hid, w: hid ? 3 : 4 }); seg(B, C, "text", { t: tt(2), dash: hid, w: hid ? 3 : 4 }); if (st === 2 && tt(2) > 0.9) label(ctx, `b: ${fmt(b)} Kästchen schräg`, X(b / 2) - 90, Y(b / 2) - 6, "c3", { size: 17, W, H, placer }); }
+      if (st >= 3){ seg(A, A2, "text", { t: tt(3) }); seg(B, B2, "text", { t: tt(3) }); seg(C, C2, "text", { t: tt(3), dash: hid, w: hid ? 3 : 4 }); if (tt(3) > 0.9) label(ctx, `h = ${fmt(d.h)} cm`, X(a) + 60, Y(h / 2), "c2", { size: 19, W, H, placer }); }
       if (st >= 4){ [[A2, B2], [B2, C2], [C2, A2]].forEach(([p, q]) => seg(p, q, "text", { t: tt(4) })); }
     } else if (T.k === "zyl"){
       const R = d.r * 2, h = d.h * 2, ea = R, eb = R / 2, M = [R, eb], M2 = [R, eb + h];
-      if (st >= 1){ seg([0, eb], [2 * R, eb], "c4", { t: tt(1), w: 2.5, dash: st >= 2 }); pt(M, "M", "c4", -10, 18); label(ctx, `d = ${fmt(2 * d.r)} cm`, X(R * 1.5), Y(eb) + 24, "c4", { size: 18, W, H }); }
+      if (st >= 1){ seg([0, eb], [2 * R, eb], "c4", { t: tt(1), w: 2.5, dash: st >= 2 }); pt(M, "M", "c4", -10, 18); label(ctx, `d = ${fmt(2 * d.r)} cm`, X(R * 1.5), Y(eb) + 24, "c4", { size: 18, W, H, placer }); }
       if (st >= 2){ if (st < 5) ellC(M[0], M[1], ea, eb, 0, 2 * Math.PI * tt(2), "text", { w: 3.5 }); else { ellC(M[0], M[1], ea, eb, Math.PI, 2 * Math.PI, "text"); ellC(M[0], M[1], ea, eb, 0, Math.PI, "text", { dash: true, w: 3 }); } }
-      if (st >= 3){ seg(M, M2, "c2", { t: tt(3), w: 3, dash: true }); if (tt(3) > 0.95){ ellC(M2[0], M2[1], ea, eb, 0, 2 * Math.PI, "text"); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) + 70, Y(eb + h / 2), "c2", { size: 19, W, H }); } }
+      if (st >= 3){ seg(M, M2, "c2", { t: tt(3), w: 3, dash: true }); if (tt(3) > 0.95){ ellC(M2[0], M2[1], ea, eb, 0, 2 * Math.PI, "text"); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) + 70, Y(eb + h / 2), "c2", { size: 19, W, H, placer }); } }
       if (st >= 4){ seg([0, eb], [0, eb + h], "accent", { t: tt(4) }); seg([2 * R, eb], [2 * R, eb + h], "accent", { t: tt(4) }); }
     } else if (T.k === "pyr"){
       const a = d.a * 2, dd = d.a, h = d.h * 2;
       const A = [0, 0], B = [a, 0], C = [a + dd, dd], D = [dd, dd], M = [(a + dd) / 2, dd / 2], S = [M[0], M[1] + h];
-      if (st >= 1){ seg(A, B, "text", { t: tt(1) }); label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H }); }
-      if (st >= 2){ seg(B, C, "text", { t: tt(2) }); seg(A, D, "text", { t: tt(2), dash: st >= 3 }); if (st === 2) label(ctx, `${fmt(dd)} Kästchen schräg`, X(B[0] + dd / 2) + 70, Y(dd / 2), "c1", { size: 17, W, H }); }
+      if (st >= 1){ seg(A, B, "text", { t: tt(1) }); label(ctx, `a = ${fmt(d.a)} cm`, (X(0) + X(a)) / 2, Y(0) + 26, "c3", { size: 19, W, H, placer }); }
+      if (st >= 2){ seg(B, C, "text", { t: tt(2) }); seg(A, D, "text", { t: tt(2), dash: st >= 3 }); if (st === 2) label(ctx, `${fmt(dd)} Kästchen schräg`, X(B[0] + dd / 2) + 70, Y(dd / 2), "c1", { size: 17, W, H, placer }); }
       if (st >= 3) seg(D, C, "text", { t: tt(3), dash: true });
       if (st >= 4){ seg(A, C, "c3", { t: tt(4), w: 2, dash: true }); seg(B, D, "c3", { t: tt(4), w: 2, dash: true }); if (tt(4) > 0.9) pt(M, "M", "c3", -22, 14); }
-      if (st >= 5){ seg(M, S, "c2", { t: tt(5), w: 3, dash: true }); if (tt(5) > 0.95){ pt(S, "S", "c2", 22, -14); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) - 64, Y(M[1] + h / 2), "c2", { size: 19, W, H }); } }
+      if (st >= 5){ seg(M, S, "c2", { t: tt(5), w: 3, dash: true }); if (tt(5) > 0.95){ pt(S, "S", "c2", 22, -14); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) - 64, Y(M[1] + h / 2), "c2", { size: 19, W, H, placer }); } }
       if (st >= 6){ [A, B, C].forEach(P => seg(P, S, "accent", { t: tt(6), w: 4 })); seg(D, S, "accent", { t: tt(6), w: 3, dash: true }); }
       if (st >= 1){ pt(A, st >= 6 ? "A" : "", "text", -16, 14); pt(B, st >= 6 ? "B" : "", "text", 16, 14); }
       if (st >= 2){ pt(C, st >= 6 ? "C" : "", "text", 18, -8); pt(D, st >= 6 ? "D" : "", "text", -18, -10); }
@@ -1417,12 +1451,12 @@ const KOERPER = (() => {
       const R = d.r * 2, h = d.h * 2, ea = R, eb = R / 2, M = [R, eb], S = [R, eb + h];
       const ell = (t0, t1, c, o = {}) => { ctx.strokeStyle = col(c); ctx.lineWidth = o.w || 4; ctx.setLineDash(o.dash ? [s * 0.45, s * 0.3] : []); ctx.beginPath();
         for (let i = 0; i <= 60; i++){ const t = t0 + (t1 - t0) * i / 60, x = X(M[0] + ea * Math.cos(t)), y = Y(M[1] + eb * Math.sin(t)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.setLineDash([]); };
-      if (st >= 1){ seg([M[0] - R, M[1]], [M[0] + R, M[1]], "c4", { t: tt(1), w: 2.5, dash: st >= 2 }); pt(M, "M", "c4", -10, 18); label(ctx, `2r = ${fmt(2 * d.r)} cm`, X(M[0] + R / 2), Y(M[1]) + 24, "c4", { size: 18, W, H }); }
+      if (st >= 1){ seg([M[0] - R, M[1]], [M[0] + R, M[1]], "c4", { t: tt(1), w: 2.5, dash: st >= 2 }); pt(M, "M", "c4", -10, 18); label(ctx, `2r = ${fmt(2 * d.r)} cm`, X(M[0] + R / 2), Y(M[1]) + 24, "c4", { size: 18, W, H, placer }); }
       const yt = h > eb ? eb * eb / h : eb, tTan = Math.asin(clamp(yt / eb, -1, 1));   // Berührpunkte der Mantellinien
       if (st >= 2){ const p = tt(2);
         if (st < 5) ell(0, 2 * Math.PI * p, "text", { w: 3.5 });
         else { ell(Math.PI - tTan, 2 * Math.PI + tTan, "text"); ell(tTan, Math.PI - tTan, "text", { dash: true, w: 3 }); } }
-      if (st >= 3){ seg(M, S, "c2", { t: tt(3), w: 3, dash: true }); if (tt(3) > 0.95){ pt(S, "S", "c2", 20, -14); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) + 70, Y(M[1] + h / 2), "c2", { size: 19, W, H }); } }
+      if (st >= 3){ seg(M, S, "c2", { t: tt(3), w: 3, dash: true }); if (tt(3) > 0.95){ pt(S, "S", "c2", 20, -14); label(ctx, `h = ${fmt(d.h)} cm`, X(M[0]) + 70, Y(M[1] + h / 2), "c2", { size: 19, W, H, placer }); } }
       if (st >= 4){ const xt = ea * Math.cos(tTan); seg(S, [M[0] - xt, M[1] + yt], "accent", { t: tt(4) }); seg(S, [M[0] + xt, M[1] + yt], "accent", { t: tt(4) }); }
     }
     ctx.restore();
