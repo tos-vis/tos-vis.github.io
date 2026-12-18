@@ -216,6 +216,37 @@ function geoTopic(cfg){
     S, show: () => T.update(),
     sub: () => T.mode === "ent" ? null : T.mode,
     sel: v => setMode({ entdecken: "ent", plenum: "ple", heft: "heft" }[v] || v),
+    zeige(o = {}){
+      const m = { entdecken: "ent", plenum: "ple", heft: "heft" }[o.mode] || o.mode || "ent";
+      setMode(m);
+      if (o.reset){
+        cfg.init(T);
+        sec.querySelectorAll('.gpane[data-p="ent"] .seg[data-k]').forEach(sg => {
+          const k = sg.dataset.k;
+          sg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === String(T.v[k]))));
+        });
+        showChips();
+      }
+      if (o.seg && cfg.seg){
+        Object.entries(o.seg).forEach(([k, v]) => {
+          const sg = sec.querySelector(`.gpane[data-p="ent"] .seg[data-k="${k}"]`);
+          if (sg) sg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === String(v))));
+          cfg.seg(T, k, String(v));
+        });
+      }
+      if (Array.isArray(o.act) && cfg.act){
+        o.act.forEach(a => cfg.act(T, a));
+      }
+      if (o.chips){
+        Object.entries(o.chips).forEach(([k, v]) => { T.v[k] = !!v; });
+        showChips();
+      }
+      if (typeof o.task === "number" && m === "ple"){
+        loadTask(o.task);
+        return;
+      }
+      T.update();
+    },
     key: e => {
       if (T.mode === "ple"){
         const t = cfg.tasks[T.task];

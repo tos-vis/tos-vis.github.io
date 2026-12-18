@@ -19,23 +19,24 @@ const GEOHEFT_OF = id => GEOHEFT[id];
 /** „🔍 In der Animation zeigen“ für Werkstatt-Seiten: drückt erst die Knöpfe (CSS-Selektoren), setzt dann die Felder.
     Beispiel: zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": -5, "#z-max": 5, "#z-mark": -2.5 }) */
 const ZG = (knoepfe = [], felder = {}) => () => voreinstellen(ST.id, { klick: knoepfe, felder });
+const MZ = (patch, simPatch) => () => { try { const f = document.querySelector("#v-elektromotor iframe"); if (f && f.contentWindow && typeof f.contentWindow.setScene === "function") f.contentWindow.setScene(patch, simPatch); } catch (_) {} };
 
 /* Unterrichtsinhalte der Mathe-Seiten: je Einheit eine Datei in lern/<id>.js (docs/vereinheitlichung/04-anleitung-mathe-inhalte.md). Hier nur noch Elektromotor. */
 const LERN = {
 /* ---------------- Elektromotor (Physik) ---------------- */
 elektromotor: {
   plenum: [
-    { typ: "Bauteile benennen", q: "Aus welchen Teilen besteht ein einfacher Gleichstrommotor?",
+    { typ: "Bauteile benennen", q: "Aus welchen Teilen besteht ein einfacher Gleichstrommotor?", zeige: MZ({ U: 6, comm: true, slow: true }),
       steps: [], a: "" },
-    { typ: "Warum dreht er sich?", q: "Warum dreht sich die Spule?",
+    { typ: "Warum dreht er sich?", q: "Warum dreht sich die Spule?", zeige: MZ({ U: 6, comm: true, show: { field: true, current: true, poles: true, force: true } }),
       steps: [], a: "" },
-    { typ: "Kommutator", q: "Welche Aufgabe hat der Kommutator?",
+    { typ: "Kommutator", q: "Welche Aufgabe hat der Kommutator?", zeige: MZ({ U: 6, comm: true, slow: true }),
       steps: [], a: "" },
-    { typ: "Drehrichtung ändern", q: "Wie kann man die Drehrichtung umkehren?",
+    { typ: "Drehrichtung ändern", q: "Wie kann man die Drehrichtung umkehren?", zeige: MZ({ U: 6, p: -1, comm: true }),
       steps: [], a: "" },
-    { typ: "Totpunkt", q: "Was ist der Totpunkt und wie kommt der Motor darüber hinweg?",
+    { typ: "Totpunkt", q: "Was ist der Totpunkt und wie kommt der Motor darüber hinweg?", zeige: MZ({ U: 6, comm: true, slow: true }, { th: 0, om: 0 }),
       steps: [], a: "" },
-    { typ: "Energieumwandlung", q: "Welche Energieumwandlung findet im Motor statt?",
+    { typ: "Energieumwandlung", q: "Welche Energieumwandlung findet im Motor statt?", zeige: MZ({ U: 9, comm: true }),
       steps: [], a: "" },
   ],
   aufgaben: {
@@ -77,17 +78,17 @@ elektromotor: {
 /* Klasse 9 (Elektrische Energieversorgung, PRISMA 9/10 S. 14–17, 24–25): Motor wiederholen und mit dem Generator vergleichen */
 LERN.elektromotor.kl = { 9: {
   plenum: [
-    { typ: "Wiederholung", q: "Aus welchen Teilen besteht ein Elektromotor?",
+    { typ: "Wiederholung", q: "Aus welchen Teilen besteht ein Elektromotor?", zeige: MZ({ U: 6, comm: true, slow: true }),
       steps: [], a: "" },
-    { typ: "Kraft im Magnetfeld", q: "Warum dreht sich die Spule, wenn Strom fließt?",
+    { typ: "Kraft im Magnetfeld", q: "Warum dreht sich die Spule, wenn Strom fließt?", zeige: MZ({ U: 6, comm: true, show: { field: true, current: true, poles: true, force: true } }),
       steps: [], a: "" },
-    { typ: "Kommutator", q: "Welche Aufgabe hat der Kommutator im Motor?",
+    { typ: "Kommutator", q: "Welche Aufgabe hat der Kommutator im Motor?", zeige: MZ({ U: 6, comm: true, slow: true }),
       steps: [], a: "" },
-    { typ: "Motor und Generator", q: "Motor und Generator sehen fast gleich aus. Was ist der Unterschied?",
+    { typ: "Motor und Generator", q: "Motor und Generator sehen fast gleich aus. Was ist der Unterschied?", zeige: MZ({ U: 6, comm: true }),
       steps: [], a: "" },
-    { typ: "Versuch", q: "Man dreht die Achse eines kleinen Elektromotors schnell mit der Hand. An den Anschlüssen hängt eine Lampe. Was passiert?",
+    { typ: "Versuch", q: "Man dreht die Achse eines kleinen Elektromotors schnell mit der Hand. An den Anschlüssen hängt eine Lampe. Was passiert?", zeige: MZ({ U: 0, comm: true }),
       steps: [], a: "" },
-    { typ: "Alltag", q: "Ein Hybridauto rollt den Berg hinunter. Wozu nutzt es dabei seinen Elektromotor?",
+    { typ: "Alltag", q: "Ein Hybridauto rollt den Berg hinunter. Wozu nutzt es dabei seinen Elektromotor?", zeige: MZ({ U: 9, p: -1, comm: true }),
       steps: [], a: "" },
   ],
   aufgaben: {
@@ -104,7 +105,7 @@ LERN.elektromotor.kl = { 9: {
     schwer: [
       { q: "Erkläre mit dem Begriff Induktion, warum ein gedrehter Elektromotor eine Lampe leuchten lässt.", a: "" },
       { q: "Ein Elektroauto hat 60 kWh im Akku. Beim Bremsen gewinnt es 2 kWh zurück. Wie viel Prozent der Akkuladung sind das?", a: "" },
-      { q: "Vergleiche Motor und Generator: Was geht hinein, was kommt heraus, welches Bauteil leitet den Strom?", platz: 4, a: "" },
+      { q: "<b>Vergleiche</b> Motor und Generator: Was geht hinein? Was kommt heraus? Welches Bauteil leitet den Strom?", platz: 4, a: "" },
     ],
   },
   knobel: { q: "Ein Elektromotor braucht eine Stromquelle, ein Generator nicht. Kann ein Fahrrad-Dynamo also immer Licht machen, auch wenn niemand tritt? Begründe mit der Energie.",
@@ -179,10 +180,10 @@ LERN["brueche"] = (() => {
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 3, "#br-n": 4 }) },
     { typ: "Bruchteil einer Zeit", q: `Wie viele Minuten sind ${fr(2, 3)} einer Stunde?`,
       steps: [],
-      a: "" },
+      a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='kreis']"], { "#br-z": 2, "#br-n": 3 }) },
     { typ: "Größen mit Bruch", q: `Schreibe 2 ${fr(1, 2)} m in cm.`,
       steps: [],
-      a: "" }
+      a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 5, "#br-n": 2 }) }
   ],
   aufgaben: {
     leicht: [
@@ -197,7 +198,7 @@ LERN["brueche"] = (() => {
     ],
     schwer: [
       { q: `Was ist mehr: ${fr(1, 2)} von 40 € oder ${fr(1, 4)} von 100 €? Begründe.`, tipp: "Rechne beide Beträge aus.", a: "" },
-      { q: "Ben teilt einen Streifen in 5 ungleich große Teile und färbt 3. Er sagt: „Das sind 3/5.“ Stimmt das?", tipp: "Was gehört zu einem Bruchteil?", a: "" },
+      { q: "Ben teilt einen Streifen in 5 ungleich große Teile. Er färbt 3 Stücke. Er sagt: „Das sind 3/5.“ Stimmt das?", tipp: "Was gehört zu einem Bruchteil?", a: "" },
       { q: `Max hat ${fr(3, 5)} seines Taschengeldes ausgegeben: 18 €. Wie viel Taschengeld hatte er? Wie viel ist übrig?`, tipp: `Aus ${fr(3, 5)} erst ${fr(1, 5)} berechnen.`, a: "" }
     ]
   },
@@ -229,7 +230,7 @@ LERN["brueche"] = (() => {
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 8, "#br-n": 12 }) },
     { typ: "Brüche ordnen", q: `Welcher Bruch ist größer: ${fr(2, 3)} oder ${fr(3, 4)}?`,
       steps: [],
-      a: "" },
+      a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 3, "#br-n": 4 }) },
     { typ: "Addieren, gleichnamig", q: `Berechne ${fr(2, 7)} + ${fr(3, 7)}.`, fig: bal2(2, 7, 3, 7),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='add']", "#br-pm [data-v='plus']"], { "#br-z": 2, "#br-n": 7, "#br-z2": 3, "#br-n2": 7 }) },
@@ -344,7 +345,8 @@ LERN["flaechen"] = { kl: {
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 6, "#fl-in2": 6, "#fl-unit": "cm" }) },
     { typ: `Einheiten umrechnen`, q: `Rechne um: 3,5 m² in dm² und 4 500 cm² in dm².`,
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 3.5, "#fl-in2": 1, "#fl-unit": "m" }) },
     { typ: `Seite gesucht`, q: `Ein Rechteck hat den Flächeninhalt A = 72 m² und die Länge a = 9 m. Wie breit ist es?`,
       steps: [],
       a: "",
@@ -436,7 +438,7 @@ LERN["flaechen"] = { kl: {
       { q: `Ein Trapez hat den Flächeninhalt 60 cm² und die parallelen Seiten a = 11 cm und c = 9 cm. Wie groß ist die Höhe?`, tipp: `Erst m, dann h = A : m.`, a: "" },
     ],
     schwer: [
-      { q: `Ein Dreieck hat einen rechten Winkel. Die Seiten am rechten Winkel sind 5 cm und 12 cm lang, die längste Seite ist 13 cm lang. Berechne Flächeninhalt und Umfang.`, tipp: `Eine Seite am rechten Winkel ist die Höhe der anderen.`, a: "" },
+      { q: `Ein Dreieck hat einen rechten Winkel. Die Seiten daran sind 5 cm und 12 cm lang. Die längste Seite misst 13 cm. <b>Berechne</b> Flächeninhalt und Umfang.`, tipp: `Eine Seite am rechten Winkel ist die Höhe der anderen.`, a: "" },
       { q: `Fehler finden: Ein Trapez hat a = 8 cm, c = 4 cm, h = 5 cm. Tom rechnet 8 + 4 : 2 · 5 = 18 cm². Was ist falsch?`, tipp: `Was muss zuerst gerechnet werden?`, a: "" },
       { q: `Ein Grundstück besteht aus einem Rechteck (20 m lang, 12 m breit) und einem rechtwinkligen Dreieck. Das Dreieck hat die Seiten 12 m (an der Rechteckseite) und 9 m am rechten Winkel. Rasen kostet 3 € je m². Was kostet der Rasen für das ganze Grundstück?`, tipp: `A = A₁ + A₂. Dann mal 3 €.`, a: "" },
     ],
@@ -483,10 +485,12 @@ LERN["flaechen"] = { kl: {
       zeige: ZG([`#fl-type [data-v="circle"]`], { "#fl-given": "A", "#fl-in1": 100, "#fl-unit": "cm" }) },
     { typ: `Kreisbogen`, q: `Ein Kreisausschnitt hat r = 6 cm und den Mittelpunktswinkel α = 60°. Wie lang ist der Kreisbogen?`,
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG([`#fl-type [data-v="circle"]`], { "#fl-given": "r", "#fl-in1": 6, "#fl-unit": "cm" }) },
     { typ: `Kreisausschnitt`, q: `Wie groß ist der Flächeninhalt des Kreisausschnitts mit r = 6 cm und α = 60°?`,
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG([`#fl-type [data-v="circle"]`], { "#fl-given": "r", "#fl-in1": 6, "#fl-unit": "cm" }) },
   ],
   aufgaben: {
     leicht: [
@@ -533,7 +537,8 @@ LERN["funktionen"] = { kl: {
   plenum: [
     { typ: "Funktion erkennen", q: "Eingabe: 1 | 2 | 2. Ausgabe: 4 | 6 | 8. Ist diese Zuordnung eine Funktion?",
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG(["#fn-type [data-v='lin']"], { "#fn-m": "2", "#fn-n": "0" }) },
     { typ: "Wertetabelle", q: "Erstelle die Wertetabelle zu f(x) = 2 · x + 1 für x = 0; 1; 2; 3.",
       steps: [],
       a: "",
@@ -609,7 +614,8 @@ LERN["funktionen"] = { kl: {
       zeige: ZG(["#fn-type [data-v='lin']"], { "#fn-m": "-2", "#fn-n": "4" }) },
     { typ: "Gleichungssystem zeichnen", q: "I y = x + 1 und II y = −x + 5. Wo schneiden sich die Geraden?",
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG(["#fn-type [data-v='lin']"], { "#fn-m": "1", "#fn-n": "1" }) },
     { typ: "Gleichsetzungsverfahren", q: "I y = 2 · x − 1 und II y = x + 3. Löse das Gleichungssystem.",
       steps: [],
       a: "",
@@ -742,26 +748,27 @@ LERN["funktionen"] = { kl: {
 } };
 
 /* Unterricht: Abstand und Entfernung – Kl. 5 (Schnittpunkt 5, S. 105–107) */
+const GA = (o) => () => window.MODS && MODS["g-abstand"] && MODS["g-abstand"].zeige(o);
 LERN["g-abstand"] = {
   plenum: [
     { typ: "Entfernung zweier Punkte", q: "A und B liegen 7 Kästchen auseinander (waagerecht). Ein Kästchen ist 0,5 cm. Wie groß ist die Entfernung?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ple", task: 4 }) },
     { typ: "Abstand Punkt – Gerade", q: "Wie misst man den Abstand des Punktes P von der Geraden g?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ent", reset: true, chips: { show: true } }) },
     { typ: "Abstand paralleler Geraden", q: "g ∥ h. Wie misst man den Abstand der beiden Geraden?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ple", task: 2 }) },
     { typ: "Kürzester Weg", q: "Ein Kind steht bei P und will möglichst schnell zum geraden Bach g. Welchen Weg nimmt es?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ple", task: 0 }) },
     { typ: "Im Quadratgitter", q: "g ist die waagerechte Gitterlinie durch (0 | 1). P liegt bei (4 | 5). Ein Kästchen ist 1 cm. Wie groß ist der Abstand von P zu g?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ple", task: 1 }) },
     { typ: "Punkte mit festem Abstand", q: "Wo liegen alle Punkte, die von g den Abstand 2 cm haben?",
       steps: [],
-      a: "" },
+      a: "", zeige: GA({ mode: "ent", reset: true, chips: { show: true } }) },
   ],
   aufgaben: {
     leicht: [
@@ -790,31 +797,32 @@ LERN["g-abstand"] = {
     { title: "Lineal nicht bei 0", problem: "Das Lineal liegt bei 1 cm an, man liest 6 cm ab statt 5 cm.", merke: "Der Anfang der Strecke liegt genau bei 0." },
     { title: "Einheit vergessen", problem: "Antwort: „Der Abstand ist 4.“", merke: "Ohne Einheit ist die Antwort unvollständig: Der Abstand beträgt 4 cm." },
     { title: "Kästchen statt Zentimeter", problem: "Ein Kästchen ist 0,5 cm. Man schreibt für 6 Kästchen: |AB| = 6 cm.", merke: "Erst die Kästchenlänge beachten: 6 · 0,5 cm = 3 cm." },
-    { title: "Entfernung und Abstand verwechselt", problem: "Man sagt „Abstand von A und B“ und misst senkrecht zu einer Geraden.", merke: "Zwei Punkte haben eine Entfernung (Länge von <span class='ol'>AB</span>), ein Punkt hat zu einer Geraden einen Abstand." },
+    { title: "Entfernung und Abstand verwechselt", problem: "Man sagt „Abstand von A und B“ und misst senkrecht zu einer Geraden.", merke: "Zwei Punkte haben eine Entfernung (Länge von <span class='ol'>AB</span>). Ein Punkt hat einen Abstand zu einer Geraden." },
   ],
 };
 
 /* Unterricht: Achsensymmetrie und Verschieben – Kl. 5 (Schnittpunkt 5, S. 108–112) */
+const GAC = (o) => () => window.MODS && MODS["g-achse"] && MODS["g-achse"].zeige(o);
 LERN["g-achse"] = {
   plenum: [
     { typ: "Achsen zählen", q: "Wie viele Symmetrieachsen haben Rechteck, Quadrat und Kreis?",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ent", reset: true, seg: { axis: "v" } }) },
     { typ: "Bildpunkt zeichnen", q: "Spiegle den Punkt P an der Symmetrieachse s.",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ent", reset: true, act: ["probe"] }) },
     { typ: "Spiegeln im Quadratgitter", q: "Spiegle P(2 | 3) an der senkrechten Gitterlinie s durch den Rechtswert 5. Wie heißt P′?",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ple", task: 0 }) },
     { typ: "Figur ergänzen", q: "Die linke Hälfte einer Figur ist gezeichnet. Wie ergänzt du sie zu einer achsensymmetrischen Figur?",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ple", task: 2 }) },
     { typ: "Buchstaben", q: "Welche der Buchstaben A, B, C, F, H, L sind achsensymmetrisch?",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ple", task: 1 }) },
     { typ: "Verschieben", q: "Das Dreieck A(1 | 1), B(3 | 1), C(2 | 3) wird 4 nach rechts und 2 nach oben verschoben. Wie heißen die Bildpunkte?",
       steps: [],
-      a: "" },
+      a: "", zeige: GAC({ mode: "ent", reset: true }) },
   ],
   aufgaben: {
     leicht: [
@@ -849,26 +857,27 @@ LERN["g-achse"] = {
 };
 
 /* Unterricht: Quadratgitter und Koordinaten – Kl. 5 (Schnittpunkt 5, S. 102–104) */
+const GK = (o) => () => window.MODS && MODS["g-koord"] && MODS["g-koord"].zeige(o);
 LERN["g-koord"] = {
   plenum: [
     { typ: "Ablesen", q: "Ein Punkt liegt im Quadratgitter 5 nach rechts und 3 nach oben. Wie heißt er?",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ple", task: 0 }) },
     { typ: "Eintragen", q: "Trage Q(2 | 6) ein.",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ent", reset: true, chips: { walk: true } }) },
     { typ: "Reihenfolge", q: "Liegen P(3 | 7) und R(7 | 3) am selben Ort?",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ple", task: 1 }) },
     { typ: "Figur vervollständigen", q: "A(1 | 1), B(6 | 1) und C(6 | 4) sind Ecken eines Rechtecks. Wo liegt D?",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ple", task: 3 }) },
     { typ: "Mitte", q: "Wo liegt die Mitte M der Strecke <span class='ol'>AB</span> mit A(2 | 3) und B(8 | 3)?",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ent", reset: true, act: ["house"], chips: { connect: true } }) },
     { typ: "Quadrat", q: "A(2 | 2) und B(5 | 2) sind Ecken eines Quadrats. Es liegt oberhalb von <span class='ol'>AB</span>. Wo liegen C und D?",
       steps: [],
-      a: "" },
+      a: "", zeige: GK({ mode: "ple", task: 4 }) },
   ],
   aufgaben: {
     leicht: [
@@ -902,26 +911,27 @@ LERN["g-koord"] = {
 };
 
 /* Unterricht: Linien – Kl. 5 (Schnittpunkt 5, S. 94–96) */
+const GL = (o) => () => window.MODS && MODS["g-linien"] && MODS["g-linien"].zeige(o);
 LERN["g-linien"] = {
   plenum: [
     { typ: "Benennen", q: "Wie heißen die Linien? (a) zwei Endpunkte, (b) ein Anfangspunkt, (c) kein Endpunkt.",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ent", reset: true, seg: { kind: "seg" } }) },
     { typ: "Schreibweise", q: "Was bedeuten <span class='ol'>AB</span> und |AB|?",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ple", task: 2 }) },
     { typ: "Länge umrechnen", q: "Die Strecke <span class='ol'>AB</span> ist 4,5 cm lang. Wie viele mm sind das?",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ent", reset: true, seg: { kind: "seg" } }) },
     { typ: "Liegt der Punkt darauf?", q: "P liegt hinter B auf der Verlängerung von <span class='ol'>AB</span>. Liegt P auf der Strecke? Auf der Geraden AB?",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ent", reset: true, seg: { kind: "line" }, chips: { test: true } }) },
     { typ: "Schnittpunkt", q: "Zwei verschiedene Geraden g und h schneiden sich. Wie viele Schnittpunkte haben sie höchstens?",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ent", reset: true, seg: { kind: "ray" } }) },
     { typ: "Strecken zählen", q: "Wie viele Strecken kann man zwischen 4 Punkten A, B, C, D zeichnen? Keine drei liegen auf einer Linie.",
       steps: [],
-      a: "" },
+      a: "", zeige: GL({ mode: "ple", task: 4 }) },
   ],
   aufgaben: {
     leicht: [
@@ -955,26 +965,27 @@ LERN["g-linien"] = {
 };
 
 /* Unterricht: Parallele Geraden – Kl. 5 (Schnittpunkt 5, S. 99–101) */
+const GPA = (o) => () => window.MODS && MODS["g-parallel"] && MODS["g-parallel"].zeige(o);
 LERN["g-parallel"] = {
   plenum: [
     { typ: "Prüfen", q: "Wie prüft man mit dem Geodreieck, ob g ∥ h gilt?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ent", reset: true }) },
     { typ: "Parallele durch P", q: "Zeichne die Parallele zu g durch den Punkt P.",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ple", task: 1 }) },
     { typ: "Parallele im Abstand", q: "Zeichne eine Parallele zu g im Abstand 2 cm.",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ent", reset: true, act: ["knext", "knext"] }) },
     { typ: "Buchregel", q: "g und h stehen beide senkrecht auf k. Was gilt für g und h?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ple", task: 4 }) },
     { typ: "Parallele Seiten", q: "Welche Seiten des Rechtecks ABCD sind parallel?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ple", task: 0 }) },
     { typ: "Wie viele Parallelen?", q: "Wie viele Parallelen zu g gibt es im Abstand 1,5 cm?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPA({ mode: "ple", task: 2 }) },
   ],
   aufgaben: {
     leicht: [
@@ -1008,26 +1019,27 @@ LERN["g-parallel"] = {
 };
 
 /* Unterricht: Punktsymmetrie und Drehsymmetrie – Kl. 5 (Schnittpunkt 5, S. 108–112) */
+const GPK = (o) => () => window.MODS && MODS["g-punkt"] && MODS["g-punkt"].zeige(o);
 LERN["g-punkt"] = {
   plenum: [
     { typ: "Drehprobe", q: "Wie prüft man, ob eine Figur punktsymmetrisch ist?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ent", reset: true, act: ["probe"] }) },
     { typ: "Bildpunkt zeichnen", q: "Spiegle P am Drehpunkt D. Wo liegt der Bildpunkt P′?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ple", task: 0 }) },
     { typ: "Figuren", q: "Welche Figuren sind punktsymmetrisch: Parallelogramm, Dreieck, Rechteck, Kreis?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ple", task: 1 }) },
     { typ: "Buchstaben", q: "Welche der Buchstaben N, S, Z, A, H, O sind punktsymmetrisch?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ple", task: 2 }) },
     { typ: "Im Quadratgitter", q: "D(4 | 4), P(2 | 3). Wo liegt P′?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ent", reset: true }) },
     { typ: "Drehsymmetrie", q: "Ein Quadrat wird um 90° um den Drehpunkt D gedreht. Passt es auf sich? Ist es auch punktsymmetrisch?",
       steps: [],
-      a: "" },
+      a: "", zeige: GPK({ mode: "ent", reset: true, act: ["probe"] }) },
   ],
   aufgaben: {
     leicht: [
@@ -1061,26 +1073,27 @@ LERN["g-punkt"] = {
 };
 
 /* Unterricht: Senkrechte Geraden – Kl. 5 (Schnittpunkt 5, S. 97–98) */
+const GS = (o) => () => window.MODS && MODS["g-senkrecht"] && MODS["g-senkrecht"].zeige(o);
 LERN["g-senkrecht"] = {
   plenum: [
     { typ: "Prüfen", q: "Wie prüft man mit dem Geodreieck, ob g ⊥ h gilt?",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ent", reset: true, act: ["knext"] }) },
     { typ: "Senkrechte durch P auf g", q: "P liegt auf g. Zeichne die Senkrechte zu g durch P.",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ent", reset: true, act: ["knext", "knext"] }) },
     { typ: "Senkrechte durch P außerhalb", q: "P liegt nicht auf g. Zeichne die Senkrechte zu g durch P.",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ple", task: 4 }) },
     { typ: "Wie viele Senkrechte?", q: "Wie viele Senkrechte zu g gibt es durch einen Punkt P?",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ple", task: 1 }) },
     { typ: "Rechte Winkel zählen", q: "Wie viele rechte Winkel hat ein Rechteck?",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ple", task: 0 }) },
     { typ: "Uhr", q: "Um 3 Uhr bilden die Zeiger einen rechten Winkel. Um welche Uhrzeit noch?",
       steps: [],
-      a: "" },
+      a: "", zeige: GS({ mode: "ple", task: 3 }) },
   ],
   aufgaben: {
     leicht: [
@@ -1106,7 +1119,7 @@ LERN["g-senkrecht"] = {
   heft: GEOHEFT_OF("g-senkrecht"),
   fehler: [
     { title: "Mittellinie nicht auf g", problem: "Man legt das Geodreieck mit einer Kante an g und prüft so den rechten Winkel.", merke: "Die Mittellinie des Geodreiecks muss genau auf g liegen." },
-    { title: "Nur waagerecht und senkrecht", problem: "„Die schräge Linie kann nicht senkrecht zu g sein.“", merke: "Senkrecht hat nichts mit der Lage auf dem Blatt zu tun, auch schräge Geraden können g ⊥ h erfüllen." },
+    { title: "Nur waagerecht und senkrecht", problem: "„Die schräge Linie kann nicht senkrecht zu g sein.“", merke: "Senkrecht hängt nicht von der Lage ab. Auch schräge Geraden können senkrecht sein (g ⊥ h)." },
     { title: "Linie geht nicht durch P", problem: "Man verschiebt das Geodreieck, die lange Kante liegt aber neben P.", merke: "Die lange Kante muss genau durch P gehen, bevor man zeichnet." },
     { title: "Rechten Winkel nicht markiert", problem: "Man zeichnet die Senkrechte, aber ohne Zeichen im Winkel.", merke: "Der rechte Winkel wird mit einem kleinen Viertelkreis und Punkt markiert." },
     { title: "Senkrecht und parallel verwechselt", problem: "Man schreibt g ∥ h, obwohl die Geraden aufeinander senkrecht stehen.", merke: "⊥ heißt senkrecht (rechter Winkel), ∥ heißt parallel (gleicher Abstand)." },
@@ -1151,11 +1164,11 @@ LERN["g-verschieben"] = {
     ],
     schwer: [
       { q: "Lena verschiebt A um 3 nach rechts und 2 nach oben. Bei B geht sie 3 nach rechts und 3 nach oben. Was ist falsch?", tipp: "Vergleiche die Wege von A und B.", a: "" },
-      { q: "Eine Figur wird erst 3 Kästchen nach rechts, dann 2 nach oben, dann 1 Kästchen nach links verschoben. Gib die gesamte Verschiebung an.", tipp: "Rechne rechts und links zusammen.", a: "" },
+      { q: "Verschiebe eine Figur: erst 3 Kästchen rechts, dann 2 hoch, dann 1 links. <b>Gib</b> die gesamte Verschiebung an.", tipp: "Rechne rechts und links zusammen.", a: "" },
       { q: "Der Punkt A liegt 5 Kästchen links und 4 Kästchen unter dem Bildpunkt A′. Wie lautet die Verschiebung von A nach A′?", tipp: "Der Pfeil geht von A nach A′.", a: "" },
     ],
   },
-  knobel: { q: "Eine Figur wird dreimal um dieselbe Verschiebung verschoben. Zusammen ergibt das 9 Kästchen nach rechts und 6 Kästchen nach oben. Wie lautet eine einzelne Verschiebung? Wie viele Kästchen zählst du, wenn du jede der drei Verschiebungen einzeln zählst (rechts plus oben)?",
+  knobel: { q: "Eine Figur wird dreimal um dieselbe Verschiebung verschoben. Zusammen ergibt das 9 Kästchen nach rechts und 6 Kästchen nach oben. Wie lautet eine einzelne Verschiebung? Du zählst alle drei Verschiebungen einzeln (rechts plus oben). Wie viele Kästchen ergeben sich?",
     tipp: "Teile die Gesamtverschiebung durch 3.",
     steps: [],
     a: "" },
@@ -1221,7 +1234,7 @@ LERN["pythagoras"] = {
     steps: [],
     a: "" },
   heft: { title: `Satz des Pythagoras`,
-    text: `<p>Im <span class="mk">rechtwinkligen Dreieck</span> sind a und b die <b>Katheten</b>, c ist die <b>Hypotenuse</b> (gegenüber dem rechten Winkel).</p><p><b>c² = a² + b²</b></p><p>Die Quadrate über den Katheten haben zusammen so viel Fläche wie das Quadrat über der Hypotenuse. Umstellen: a² = c² − b².</p>`,
+    text: `<p>Im <span class="mk">rechtwinkligen Dreieck</span> sind a und b die <b>Katheten</b>, c ist die <b>Hypotenuse</b> (gegenüber dem rechten Winkel).</p><p><b>c² = a² + b²</b></p><p>Die beiden Kathetenquadrate haben zusammen die Fläche des Hypotenusenquadrats! Umstellen: a² = c² − b².</p>`,
     svg: svgW("0 0 260 195", `<rect x="70" y="80" width="40" height="40" fill="#dbeafe" stroke="${INK}" stroke-width="2.5"/><rect x="110" y="120" width="60" height="60" fill="#fde2e4" stroke="${INK}" stroke-width="2.5"/><path d="M110 80L170 120L210 60L150 20Z" fill="#dcfce7" stroke="${INK}" stroke-width="2.5"/><path d="M110 120V80L170 120Z" fill="#fff" stroke="${INK}" stroke-width="3"/><text x="90" y="106" text-anchor="middle" fill="${INK}" font-size="15">a²</text><text x="140" y="156" text-anchor="middle" fill="${INK}" font-size="15">b²</text><text x="160" y="68" text-anchor="middle" fill="${INK}" font-size="15">c²</text>`),
     tip: `Erst zuordnen: Welche Seite liegt dem rechten Winkel gegenüber? Das ist c.` },
   fehler: [
@@ -1249,26 +1262,27 @@ LERN["schriftlich"] = (() => {
     return svgW(`0 0 ${W} ${y + 4}`, s);
   };
   const add = sp(["456", "+ 278", "-", "734", ["11", 1, RED, 1]]);
+  const SZ = (op, nums) => () => { try { const f = document.querySelector("#v-schriftlich iframe"); if (f && f.contentWindow && typeof f.contentWindow.setTask === "function") f.contentWindow.setTask({ op, nums }); } catch (_) {} };
   const addQ = sp(["456", "+ 278", "-", ["???", 0, BLU]]);
   const mulQ = sp(["346 · 23", "-", ["?", 0, BLU]]);
   return {
   plenum: [
-    { typ: "Addieren", q: "Rechne schriftlich: 456 + 278. Nenne die Fachbegriffe.", fig: addQ,
+    { typ: "Addieren", q: "Rechne schriftlich: 456 + 278. Nenne die Fachbegriffe.", fig: addQ, zeige: SZ("add", [456, 278]),
       steps: [],
       a: "" },
-    { typ: "Überschlag", q: "Schätze 4987 + 3012 mit einem Überschlag. Rechne dann genau.",
+    { typ: "Überschlag", q: "Schätze 4987 + 3012 mit einem Überschlag. Rechne dann genau.", zeige: SZ("add", [4987, 3012]),
       steps: [],
       a: "" },
-    { typ: "Subtrahieren", q: "Rechne schriftlich: 702 − 458. Nenne Minuend und Subtrahend.",
+    { typ: "Subtrahieren", q: "Rechne schriftlich: 702 − 458. Nenne Minuend und Subtrahend.", zeige: SZ("sub", [702, 458]),
       steps: [],
       a: "" },
-    { typ: "Multiplizieren", q: "Rechne schriftlich: 346 · 23. Nenne die Faktoren.", fig: mulQ,
+    { typ: "Multiplizieren", q: "Rechne schriftlich: 346 · 23. Nenne die Faktoren.", fig: mulQ, zeige: SZ("mul", [346, 23]),
       steps: [],
       a: "" },
-    { typ: "Dividieren", q: "Rechne schriftlich: 4536 : 8. Nenne Dividend und Divisor. Mache die Probe.",
+    { typ: "Dividieren", q: "Rechne schriftlich: 4536 : 8. Nenne Dividend und Divisor. Mache die Probe.", zeige: SZ("div", [4536, 8]),
       steps: [],
       a: "" },
-    { typ: "Sachaufgabe", q: "Ein Bus hat 48 Plätze. 1056 Gäste sollen fahren. Wie viele Busse braucht man?",
+    { typ: "Sachaufgabe", q: "Ein Bus hat 48 Plätze. 1056 Gäste sollen fahren. Wie viele Busse braucht man?", zeige: SZ("div", [1056, 48]),
       steps: [],
       a: "" }
   ],
@@ -1300,7 +1314,7 @@ LERN["schriftlich"] = (() => {
     { title: "Nicht stellengerecht", problem: "345 + 28: Die 28 steht unter 3 und 4. Ergebnis 625.", merke: "Einer unter Einer, Zehner unter Zehner: 345 + 28 = 373." },
     { title: "Übertrag vergessen", problem: "278 + 156 = 424", merke: "Der Übertrag gehört zur nächsten Stelle: 8 + 6 = 14, Übertrag 1. Richtig: 434." },
     { title: "Kleinere von größerer Ziffer abgezogen", problem: "602 − 135: Bei den Einern rechnet jemand 5 − 2 = 3. Ergebnis 533.", merke: "Ergänze mit Übertrag, ziehe nie die kleinere Ziffer von der größeren ab. Richtig: 467." },
-    { title: "Null im Quotienten vergessen", problem: "3618 : 6 = 63", merke: "Passt der Divisor nicht in die heruntergeholte Ziffer, schreibe 0 in den Quotienten: 3618 : 6 = 603. Die Probe zeigt den Fehler." },
+    { title: "Null im Quotienten vergessen", problem: "3618 : 6 = 63", merke: "Passt der Divisor nicht in die Ziffer, schreibe 0 in den Quotienten! Beispiel: 3618 : 6 = 603. Die Probe zeigt den Fehler." },
     { title: "Teilprodukt nicht eingerückt", problem: "346 · 23: Die Teilprodukte 692 und 1038 stehen beide rechts bündig. Summe 1730.", merke: "Das Teilprodukt für die Zehnerziffer rückt eine Stelle ein: 6920 + 1038 = 7958." },
     { title: "Kein Überschlag", problem: "1248 · 5 = 62 400", merke: "Überschlag: 1000 · 5 = 5000. 62 400 ist viel zu groß. Richtig: 6240." }
   ]
@@ -1308,22 +1322,29 @@ LERN["schriftlich"] = (() => {
 })();
 
 /* Unterricht: Trigonometrie – Kl. 10 (Schnittpunkt 10, S. 88–108) */
+const TZ = (ang, opts) => () => window.MODS && MODS.trigonometrie && MODS.trigonometrie.set(ang, opts);
 LERN["trigonometrie"] = {
   plenum: [
     { typ: "Seiten benennen", q: "Im rechtwinkligen Dreieck liegt der Winkel α bei A. Welche Seite (a, b oder c) ist Gegenkathete, Ankathete, Hypotenuse?",
       fig: svgW("0 0 280 190", `<path d="M30 160H240V40Z" fill="#dbeafe" stroke="${INK}" stroke-width="3"/><path d="M220 160V140H240" fill="none" stroke="${INK}" stroke-width="2"/><text x="44" y="150" fill="${RED}">α</text><text x="12" y="178" fill="${INK}">A</text>
         <text x="130" y="182" fill="${INK}">b</text><text x="250" y="106" fill="${BLU}">a</text><text x="115" y="90" fill="${RED}">c</text>`),
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(30, { cos: true, tan: false }) },
     { typ: "Sinus: Seite berechnen", q: "α = 35°, Hypotenuse c = 12 cm. Wie lang ist die Gegenkathete a?",
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(35, { cos: false, tan: false }) },
     { typ: "Kosinus: Seite berechnen", q: "α = 40°, Hypotenuse c = 8 cm. Wie lang ist die Ankathete b?",
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(40, { cos: true, tan: false }) },
     { typ: "Tangens: Winkel berechnen", q: "Gegenkathete 3 cm, Ankathete 4 cm. Wie groß ist α?",
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(37, { cos: true, tan: true }) },
     { typ: "Steigungswinkel", q: "Eine Straße steigt auf 100 m waagerecht um 8 m. Wie groß ist der Steigungswinkel?",
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(5, { cos: true, tan: true }) },
     { typ: "Einheitskreis", q: "Bestimme sin 150° und cos 150° am Einheitskreis, P(cos α | sin α).",
-      steps: [], a: "" },
+      steps: [], a: "",
+      zeige: TZ(150, { cos: true, tan: false }) },
   ],
   aufgaben: {
     leicht: [
@@ -1373,7 +1394,7 @@ LERN["zahlenstrahl"] = { kl: {
       a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 0, "#z-max": 50, "#z-mark": 35 }) },
     { typ: "Vorgänger und Nachfolger", q: "Nenne Vorgänger und Nachfolger von 399.",
       steps: [],
-      a: "" },
+      a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 395, "#z-max": 405, "#z-mark": 399 }) },
     { typ: "Zahlen vergleichen", q: "Welche Zahl ist kleiner: 48 oder 84? Schreibe mit dem Zeichen &lt;.", fig: zsSvg(0, 100, 10, 20, [{ v: 48, txt: "48" }, { v: 84, txt: "84", col: BLU }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 0, "#z-max": 100, "#z-mark": 48 }) },
@@ -1382,7 +1403,7 @@ LERN["zahlenstrahl"] = { kl: {
       a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 0, "#z-max": 1000, "#z-mark": 700 }) },
     { typ: "Große Zahl ablesen", q: "Der Pfeil steht zwischen 3000 und 4000. Welche Zahl zeigt er?", fig: zsSvg(3000, 4000, 100, 500, [{ v: 3600, txt: "?" }]),
       steps: [],
-      a: "" },
+      a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 3000, "#z-max": 4000, "#z-mark": 3600 }) },
     { typ: "Runden am Zahlenstrahl", q: "Runde 463 auf Zehner. Nimm den Zahlenstrahl zu Hilfe.", fig: zsSvg(460, 470, 1, 5, [{ v: 463, txt: "463" }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": 460, "#z-max": 470, "#z-mark": 463 }) }
@@ -1404,10 +1425,10 @@ LERN["zahlenstrahl"] = { kl: {
       { q: "Tim liest den ersten Strich als 10. Stimmt das?", fig: zsSvg(0, 100, 25, 100, [{ v: 25, txt: "?" }]), tipp: "Zähle die Abschnitte zwischen 0 und 100.", a: "" }
     ]
   },
-  knobel: { q: "Eine Zahl gerundet auf Hunderter ist 500, gerundet auf Zehner 460. Ihr Nachfolger endet auf 0. Welche Zahl ist es?", tipp: "Rundung auf Zehner 460 heißt: 455 bis 464.",
+  knobel: { q: "Eine Zahl ergibt auf Hunderter gerundet 500. Auf Zehner gerundet ergibt sie 460! Ihr Nachfolger endet auf 0! Welche Zahl ist es?", tipp: "Rundung auf Zehner 460 heißt: 455 bis 464.",
     steps: [], a: "" },
   heft: { title: "Natürliche Zahlen am Zahlenstrahl",
-    text: `<p>Die <span class="mk">natürlichen Zahlen</span> ℕ = {0; 1; 2; …} liegen auf dem <span class="mk">Zahlenstrahl</span>. Weiter rechts bedeutet größer.</p><p>3 &lt; 7, gelesen: 3 ist kleiner als 7. Vorgänger: Zahl − 1, Nachfolger: Zahl + 1.</p><p>Einteilung: Ein <span class="mk">Abschnitt</span> ist so groß wie der Unterschied zweier Beschriftungen, geteilt durch die Zahl der Abschnitte.</p>`,
+    text: `<p>Die <span class="mk">natürlichen Zahlen</span> ℕ = {0; 1; 2; …} liegen auf dem <span class="mk">Zahlenstrahl</span>. Weiter rechts bedeutet größer.</p><p>3 &lt; 7, gelesen: 3 ist kleiner als 7. Vorgänger: Zahl − 1, Nachfolger: Zahl + 1.</p><p>Einteilung: Teile den Unterschied zweier Beschriftungen durch die Zahl der <span class="mk">Abschnitte</span>.</p>`,
     svg: zsSvg(0, 10, 1, 1, [{ v: 3, txt: "3" }, { v: 7, txt: "7", col: BLU }]),
     tip: "Runden: Ziffer rechts von der Rundungsstelle ansehen. 0 bis 4 abrunden, 5 bis 9 aufrunden." },
   fehler: [
@@ -1438,7 +1459,7 @@ LERN["zahlenstrahl"] = { kl: {
       a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 1, "#z-mark": 0.6 }) },
     { typ: "Ordnen", q: `Ordne der Größe nach: ${fr(3, 4)}; 0,5; 1 ${fr(1, 4)}; ${fr(7, 10)}.`,
       steps: [],
-      a: "" }
+      a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 0.75 }) }
   ],
   aufgaben: {
     leicht: [
@@ -1457,11 +1478,11 @@ LERN["zahlenstrahl"] = { kl: {
       { q: "Lies A und B als Bruchzahl ab. Wie viele Zehntel liegen zwischen A und B?", fig: zsSvg(0, 2, 0.1, 1, [{ v: 0.8, txt: "A" }, { v: 1.1, txt: "B", col: BLU }]), tipp: "Schreibe beide Zahlen als Zehntel.", a: "" }
     ]
   },
-  knobel: { q: `Ein Bruch mit dem Nenner 20 liegt zwischen 0,3 und 0,5. Er liegt an derselben Stelle wie ein Zehntelbruch. Welcher?`, tipp: `Ein Zwanzigstel ist ${fr(5, 100)} = 0,05.`,
+  knobel: { q: `Ein Bruch mit Nenner 20 liegt zwischen 0,3 und 0,5! Er steht an derselben Stelle wie ein Zehntelbruch. Welcher?`, tipp: `Ein Zwanzigstel ist ${fr(5, 100)} = 0,05.`,
     steps: [],
     a: "" },
   heft: { title: "Brüche am Zahlenstrahl",
-    text: `<p>Die Einheit von 0 bis 1 wird in so viele gleiche Teile geteilt, wie der Nenner angibt.</p><p>An derselben Stelle liegt dieselbe <span class="mk">Bruchzahl</span>: ${fr(1, 2)} = ${fr(2, 4)}.</p><p>Gemischte Zahl: 1 ${fr(1, 2)} = ${fr(3, 2)} (<span class="mk">unechter Bruch</span>). Dezimalbruch: ${fr(3, 10)} = 0,3.</p>`,
+    text: `<p>Der Nenner teilt die Einheit (0 bis 1) in gleich große Teile.</p><p>An derselben Stelle liegt dieselbe <span class="mk">Bruchzahl</span>: ${fr(1, 2)} = ${fr(2, 4)}.</p><p>Gemischte Zahl: 1 ${fr(1, 2)} = ${fr(3, 2)} (<span class="mk">unechter Bruch</span>). Dezimalbruch: ${fr(3, 10)} = 0,3.</p>`,
     svg: zsSvg(0, 2, 0.25, 1, [{ v: 0.5, txt: "1/2 = 2/4" }, { v: 1.5, txt: "1 1/2", col: BLU }]),
     tip: "Zum Vergleichen: beide Zahlen als Dezimalbruch schreiben." },
   fehler: [
@@ -1489,7 +1510,7 @@ LERN["zahlenstrahl"] = { kl: {
       a: "", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": -5, "#z-max": 5, "#z-mark": -3.5 }) },
     { typ: "Temperatur", q: "Es sind −4 °C. Die Temperatur steigt um 7 Grad. Wie warm ist es dann?", fig: zsSvg(-5, 5, 1, 1, [{ v: -4, txt: "−4" }]),
       steps: [],
-      a: "" },
+      a: "", zeige: ZG(["#z-snap [data-v='1']"], { "#z-min": -5, "#z-max": 5, "#z-mark": -4 }) },
     { typ: "Abstand zweier Zahlen", q: "Wie groß ist der Abstand von −2 und 3,5?", fig: zsSvg(-5, 5, 0.5, 1, [{ v: -2, txt: "−2" }, { v: 3.5, txt: "3,5", col: BLU }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": -5, "#z-max": 5, "#z-mark": -2 }) }
@@ -1511,7 +1532,7 @@ LERN["zahlenstrahl"] = { kl: {
       { q: "Lea sagt: „−7 &gt; −2, weil 7 &gt; 2.“ Finde den Fehler.", tipp: "Zeichne eine Zahlengerade.", a: "" }
     ]
   },
-  knobel: { q: "Eine Zahl hat von −3 den Abstand 5. Ihr Betrag ist größer als 4. Welche Zahl ist es?", tipp: "Es gibt zwei Zahlen mit Abstand 5.",
+  knobel: { q: "Eine Zahl hat von −3 den Abstand 5! Ihr Betrag ist größer als 4! Welche Zahl ist es?", tipp: "Es gibt zwei Zahlen mit Abstand 5.",
     steps: [], a: "" },
   heft: { title: "Rationale Zahlen",
     text: `<p>Positive und negative Bruchzahlen und die 0 heißen <span class="mk">rationale Zahlen</span>. Sie liegen auf der <span class="mk">Zahlengeraden</span>.</p><p><span class="mk">Gegenzahlen</span> haben gleichen Abstand von 0: 3 und −3. Der <span class="mk">Betrag</span> ist der Abstand von 0: |−3| = 3.</p><p>Ordnen: Je weiter rechts, desto größer. −3 &lt; −1.</p>`,
@@ -1547,7 +1568,8 @@ LERN["zufall"] = { kl: {
         zeige: ZG([`#wf-mode [data-v="ein"]`, "#wf-reset", `#wf-type [data-v="6"]`, `#wf-btns [data-n="1000"]`]) },
       { typ: `Urne`, q: `In einer Urne liegen 5 rote, 3 blaue und 2 gelbe Kugeln. Wie wahrscheinlich ist es, eine blaue zu ziehen?`,
         steps: [],
-        a: "" },
+        a: "",
+        zeige: ZG([`#wf-mode [data-v="baum"]`, `#bd-geraet [data-v="urne"]`, `#bd-zurueck [data-v="ohne"]`], { "#bd-r": 5, "#bd-b": 3, "#bd-g": 2 }) },
       { typ: `Zehnerwürfel`, q: `Ein Zufallsgerät hat die Zahlen 1 bis 10 (W10). Wie wahrscheinlich ist ein Vielfaches von 3?`,
         steps: [],
         a: "",
@@ -1682,7 +1704,8 @@ LERN["zuordnungen"] = {
       zeige: ZG([`#zu-mode [data-v="prop"]`], { "#zu-x": 5, "#zu-y": 2.5, "#zu-x2": 8 }) },
     { typ: `Nicht proportional`, q: `Mit 2 Jahren ist Lena 90 cm groß, mit 4 Jahren 105 cm. Ist die Zuordnung Alter → Größe proportional?`,
       steps: [],
-      a: "" },
+      a: "",
+      zeige: ZG([`#zu-mode [data-v="prop"]`], { "#zu-x": 2, "#zu-y": 90, "#zu-x2": 4 }) },
     { typ: `Umgekehrt proportional`, q: `4 Arbeiter brauchen für ein Dach 6 Tage. Wie lange brauchen 8 Arbeiter?`,
       steps: [],
       a: "",
@@ -1832,13 +1855,13 @@ LERN["zuordnungen"] = {
         steps: [], a: "" },
       { typ: "Spitze Körper", q: "Welche Körper haben nur eine Grundfläche und eine Spitze?", zeige: KZ("k-vergleich", { mode: "ani" }),
         steps: [], a: "" },
-      { typ: "Ecken, Kanten, Flächen", q: "Zähle Ecken, Kanten und Flächen einer quadratischen Pyramide.",
+      { typ: "Ecken, Kanten, Flächen", q: "Zähle Ecken, Kanten und Flächen einer quadratischen Pyramide.", zeige: KZ("k-vergleich", { mode: "ani" }),
         steps: [], a: "" },
       { typ: "Volumen vergleichen", q: "Ein Prisma und eine Pyramide haben beide G = 12 cm² und h = 5 cm. Vergleiche die Volumen.", zeige: KZ("k-vergleich", { mode: "ani" }),
         steps: [], a: "" },
       { typ: "Zylinder und Kegel", q: "Ein Kegel hat V = 20 cm³. Welches Volumen hat ein Zylinder mit gleichem r und gleicher h?", zeige: KZ("k-vergleich", { mode: "ani" }),
         steps: [], a: "" },
-      { typ: "Körper in der Umwelt", q: "Welcher Körper? Verkehrshütchen – Dachspitze eines Turms – Murmel – Konservendose",
+      { typ: "Körper in der Umwelt", q: "Welcher Körper? Verkehrshütchen – Dachspitze eines Turms – Murmel – Konservendose", zeige: KZ("k-vergleich", { mode: "ani" }),
         steps: [], a: "" },
     ],
     aufgaben: {
@@ -1881,11 +1904,11 @@ LERN["zuordnungen"] = {
         steps: [], a: "" },
       { typ: "Würfel", q: "Zeichne das Schrägbild eines Würfels mit a = 3 cm.", zeige: () => { KOERPER.zeige("k-schraeg", { mode: "ani", k: "qua", d: { a: 3, b: 3, c: 3 } }); KOERPER.TOPICS["k-schraeg"].q('[data-s="play"]').click(); },
         steps: [], a: "" },
-      { typ: "Quader", q: "Zeichne das Schrägbild eines Quaders: 4 cm lang, 3 cm hoch, 2 cm tief.",
+      { typ: "Quader", q: "Zeichne das Schrägbild eines Quaders: 4 cm lang, 3 cm hoch, 2 cm tief.", zeige: () => { KOERPER.zeige("k-schraeg", { mode: "ani", k: "qua", d: { a: 4, b: 2, c: 3 } }); KOERPER.TOPICS["k-schraeg"].q('[data-s="play"]').click(); },
         steps: [], a: "" },
-      { typ: "Wie lang zeichnen?", q: "Eine Kante ist 6 cm lang und läuft nach hinten. Wie zeichnest du sie?",
+      { typ: "Wie lang zeichnen?", q: "Eine Kante ist 6 cm lang und läuft nach hinten. Wie zeichnest du sie?", zeige: () => { KOERPER.zeige("k-schraeg", { mode: "ani", k: "qua", d: { a: 4, b: 6, c: 3 } }); },
         steps: [], a: "" },
-      { typ: "Zylinder", q: "Zeichne das Schrägbild eines Zylinders mit r = 2 cm und h = 3 cm.",
+      { typ: "Zylinder", q: "Zeichne das Schrägbild eines Zylinders mit r = 2 cm und h = 3 cm.", zeige: KZ("k-zylinder", { mode: "ani" }),
         steps: [], a: "" },
     ],
     aufgaben: {
@@ -2026,7 +2049,7 @@ LERN["zuordnungen"] = {
         steps: [], a: "" },
       { typ: "r aus dem Volumen", q: "Eine Kugel hat V = 1000 cm³. Wie groß ist r?", zeige: KZ("k-kugel", { mode: "rech", calc: { V: 1000 } }),
         steps: [], a: "" },
-      { typ: "Halbkugel", q: "Eine Schüssel ist eine Halbkugel mit r = 10 cm. Wie viel Liter passen hinein?",
+      { typ: "Halbkugel", q: "Eine Schüssel ist eine Halbkugel mit r = 10 cm. Wie viel Liter passen hinein?", zeige: KZ("k-kugel", { mode: "rech", calc: { r: 10 } }),
         steps: [], a: "" },
     ],
     aufgaben: {
@@ -2071,9 +2094,9 @@ LERN["zuordnungen"] = {
         steps: [], a: "" },
       { typ: "Eistüte: Kegel + Halbkugel", q: "Kegel (r = 3 cm, h = 10 cm) mit einer Halbkugel Eis obendrauf. Berechne V und O.", zeige: KZ("k-zusammen", { mode: "rech", zk: "kh", zv: { r: 3, h: 10 } }),
         steps: [], a: "" },
-      { typ: "Quader mit Bohrung", q: "Ein Quader (10 cm × 10 cm × 5 cm) hat ein durchgehendes zylinderförmiges Loch (r = 2 cm). Berechne V und O.",
+      { typ: "Quader mit Bohrung", q: "Ein Quader (10 cm × 10 cm × 5 cm) hat ein durchgehendes zylinderförmiges Loch (r = 2 cm). Berechne V und O.", zeige: KZ("k-zusammen", { mode: "ani" }),
         steps: [], a: "" },
-      { typ: "Silo mit Halbkugel", q: "Ein Silo: Zylinder (r = 2 m, h = 5 m) mit einer Halbkugel als Dach. Berechne V und O (mit Boden).",
+      { typ: "Silo mit Halbkugel", q: "Ein Silo: Zylinder (r = 2 m, h = 5 m) mit einer Halbkugel als Dach. Berechne V und O (mit Boden).", zeige: KZ("k-zusammen", { mode: "rech", zk: "kh", zv: { r: 2, h: 5 } }),
         steps: [], a: "" },
     ],
     aufgaben: {
@@ -2096,7 +2119,7 @@ LERN["zuordnungen"] = {
     knobel: { q: "Aus einem Zylinder (r = 5 cm, h = 12 cm) wird von oben ein Kegel mit gleichem r und h herausgedreht. Berechne V und O des Restkörpers.", tipp: "Der Deckel fällt weg, der Kegelmantel kommt innen dazu. s = 13 cm.",
       steps: [], a: "" },
     heft: { title: "Zusammengesetzte Körper",
-      text: `<p>Das <b>Volumen</b> zusammengesetzter oder ausgehöhlter Körper berechnet man als <span class="mk">Summe oder Differenz</span> der Volumina der Teilkörper.</p>
+      text: `<p>Das <b>Volumen</b> zusammengesetzter Körper ist die <span class="mk">Summe</span> der Teilkörper. Bei ausgehöhlten Körpern bildet man die <span class="mk">Differenz</span>.</p>
         <p>Die <b>Oberfläche</b> zusammengesetzter oder ausgehöhlter Körper lässt sich als <span class="mk">Summe der Einzelflächen</span> berechnen.</p>
         <p>Beispiel: V = V<sub>W</sub> − V<sub>P</sub> = a³ − ${D13}a²h<br>O = 5A<sub>Q</sub> + M<sub>P</sub> = 5a² + 2a${HS}</p>`,
       svg: svgZus, tip: "Flächen, die innen aneinanderkleben, zählen nicht zur Oberfläche." },

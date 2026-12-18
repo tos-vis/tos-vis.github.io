@@ -169,39 +169,73 @@
   };
 })();
 
-/* ================= Unterricht (gleicher Knopf auf jeder Seite, gleiche Teile in allen Fächern) =================
-   Standard (docs/vereinheitlichung/00-bestandsaufnahme.md):  👥 Plenum · ✏️ Aufgaben ★/★★/★★★ · 🔥 Knobel · 📒 Heft · ⚠️ Typische Fehler
-   Inhalte stehen in LERN[id] = {
-     titel?,
-     plenum:  [{ typ, q, fig?, steps:[], a, zeige? }]                (alt: beispiele)
-     aufgaben:{ leicht:[{q, fig?, tipp?, a}], mittel:[…], schwer:[…] } (alt: ueben:[leicht, mittel, schwer] mit {q, tipp, loes}, je 1 Aufgabe)
-     knobel:  { q, fig?, tipp?, steps:[], a }
-     heft:    { title, text, svg, tip?, buch? }                       (buch = nur Fundstelle, z. B. "Schnittpunkt 6, S. 83")
-     fehler:  [{ title, problem, merke, zeige? }]                     (alt: faelle)
-     kl?:     { 7: { …dieselben Felder… } }   Inhalte nur für diese Klasse (ersetzen die Felder oben, wenn die Seite in dieser Klasse geöffnet ist)
-   }
-   Physik: Das Modul liefert dieselbe Form über MODS[id].lern() aus INHALT der gezeigten Animation. */
+/* ================= Unterricht: 4-Phasen-Flow, Symbol-Auftrag, Vis-Beamer-Board & Buch-Board =================
+   Standard (docs/vereinheitlichung/01-standard.md & 07-masterplan-v3.md):
+   1 🔍 Animation · 2 👥 Plenum · 3 📒 Sicherung & Auftrag · 4 ✏️ Übung (Vis-Aufgaben oder Buch-Board) · 🔥 Knobel · ⚠️ Fehler
+   Inhalte stehen in LERN[id] bzw. MODS[id].lern(). */
 (() => {
   const TABS = [["plen", "👥 Plenum"], ["aufg", "✏️ Aufgaben<span class=\"lxl\"> ★ ★★ ★★★</span>"], ["kno", "🔥 Knobel<span class=\"lxl\">aufgabe</span>"], ["heft", "📒 Heft"], ["fehl", "⚠️ <span class=\"lxl\">Typische </span>Fehler"]];
   const LV = [["leicht", "l", "★ leicht"], ["mittel", "m", "★★ mittel"], ["schwer", "s", "★★★ schwer"]];
+  const AUFTRAG_GRUPPEN = [
+    ["Wer", ["👤 Allein", "👥 Zu zweit", "🗣️ Alle"]],
+    ["Was", ["👀 Schauen", "✍️ Abschreiben", "✏️ Rechnen", "📐 Zeichnen", "📖 Buch"]],
+    ["Womit", ["📒 Heft", "📖 Buch"]],
+    ["Zeit", ["⏱ 3 Min", "⏱ 5 Min", "⏱ 10 Min", "⏱ 15 Min"]]
+  ];
+
   const box = document.createElement("div"); box.className = "lern"; box.id = "lern"; box.hidden = true;
   box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "lern-t");
   box.innerHTML = `<div class="ld"><div class="lh"><h2 id="lern-t"></h2>
     <div class="seg" id="lern-tab">${TABS.map(([v, t], i) => `<button data-v="${v}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div>
     <span id="lern-extra"></span><button class="btn x" id="lern-x" aria-label="Schließen">✕</button></div><div class="lb" id="lern-b"></div></div>`;
   document.body.appendChild(box);
-  const btn = document.createElement("button"); btn.className = "lbtn"; btn.id = "lern-open"; btn.innerHTML = "📚 Unterricht";
-  btn.title = "Plenum, Aufgaben in 3 Niveaus, Knobelaufgabe, Heft und typische Fehler"; document.body.appendChild(btn);
+
+  let btn = $("#lern-open");
+  if (!btn){
+    btn = document.createElement("button"); btn.className = "lbtn"; btn.id = "lern-open"; btn.innerHTML = "📚 Unterricht";
+    btn.title = "Plenum, Aufgaben in 3 Niveaus, Knobelaufgabe, Heft und typische Fehler";
+    document.body.appendChild(btn);
+  }
   /* Angeheftete Aufgaben: bleiben über der Seite stehen, auch wenn das Fenster zu ist */
   const pin = document.createElement("aside"); pin.className = "lpin"; pin.id = "lern-pin"; pin.hidden = true;
   pin.setAttribute("aria-label", "Angeheftete Aufgaben"); document.body.appendChild(pin);
 
-  const L = { id: null, key: null, tab: "plen", k: 0, step: 0 };
+  const L = {
+    id: null, key: null, tab: "plen", k: 0, step: 0,
+    aufgMode: "vis", aufgLvl: "leicht", aufgAllSol: false, editBuch: false, editAuftrag: null,
+    beamerAuftrag: "", beamerBuch: null, beamerRev: null
+  };
   const body = $("#lern-b");
   const mod = id => (typeof MODS !== "undefined" && MODS[id]) || null;
   const klasse = () => (typeof ST !== "undefined" && ST.kl) || 0;
   const keyOf = id => { const m = mod(id); return (m && m.lernKey ? m.lernKey() : id) + "@" + klasse(); };
+  const isBeamer = () => !!(window.BEAMER_UI && BEAMER_UI.isBeamer && BEAMER_UI.isBeamer());
+  const isCockpit = () => !!(window.BEAMER_UI && BEAMER_UI.isCockpit && BEAMER_UI.isCockpit());
+  const isSchueler = () => document.body.classList.contains("schueler") || (typeof EXPORT !== "undefined" && !!EXPORT);
+  const escH = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
   let cache = null;
+
+  const unitId = idOverride => {
+    const id = idOverride || L.id || (typeof current !== "undefined" ? current : null);
+    if (!id || id === "start") return "";
+    try {
+      if (typeof idVon === "function"){
+        const m = mod(id);
+        return idVon(id, klasse(), m && m.sub ? m.sub() : null) || id;
+      }
+    } catch (_) {}
+    return id;
+  };
+
+  /** Buchseite aus dem Steckbrief der gezeigten Einheit */
+  const buchJetzt = idOverride => {
+    try {
+      const id = idOverride || L.id || (typeof current !== "undefined" ? current : null);
+      if (!id || id === "start") return null;
+      const m = mod(id);
+      return buchVon(id, klasse(), m && m.sub ? m.sub() : null);
+    } catch (_) { return null; }
+  };
 
   /** Alte und neue Form auf die Standard-Form bringen */
   const norm = r => {
@@ -209,45 +243,209 @@
     const k = r.kl && r.kl[klasse()];
     const d = k ? Object.assign({}, r, k) : r;
     let A = d.aufgaben;
-    if (!A && d.ueben) A = Object.fromEntries(LV.map(([l], i) => [l, d.ueben[i] ? [{ q: d.ueben[i].q, fig: d.ueben[i].fig, tipp: d.ueben[i].tipp, a: d.ueben[i].loes }] : []]));
+    if (!A && d.ueben) A = Object.fromEntries(LV.map(([l], i) => [l, d.ueben[i] ? [{ q: d.ueben[i].q, fig: d.ueben[i].fig, tipp: d.ueben[i].tipp, wortHilfe: d.ueben[i].wortHilfe, a: d.ueben[i].loes }] : []]));
     return { titel: d.titel, plenum: d.plenum || d.beispiele || [], aufgaben: A || { leicht: [], mittel: [], schwer: [] },
       knobel: d.knobel || null, heft: d.heft ? Object.assign({}, d.heft, { buch: d.heft.buch || buchJetzt() }) : null, fehler: d.fehler || d.faelle || [] };
   };
-  /** Buchseite aus dem Steckbrief der gezeigten Einheit */
-  const buchJetzt = () => { try { const m = mod(L.id); return buchVon(L.id, klasse(), m && m.sub ? m.sub() : null); } catch (_) { return null; } };
   const data = () => { const m = mod(L.id); return m && m.lern ? cache : norm(LERN[L.id]); };
   const nameOf = id => katName(id);
   const leer = t => `<p class="phint">Für dieses Thema ${t} noch nicht eingetragen.</p>`;
 
+  /* ---- Lokale Speicherung für Symbol-Aufträge & Buch-Board (nur Lehrkraft) ---- */
+  const loadMap = key => { try { const r = JSON.parse(localStorage.getItem(key) || "{}"); return r && typeof r === "object" ? r : {}; } catch (_) { return {}; } };
+  const saveMap = (key, obj) => { try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {} };
+  const getAuftrag = (ph, def) => {
+    if (isBeamer()) return L.beamerAuftrag && L.beamerAuftrag.trim() ? L.beamerAuftrag : def;
+    if (isSchueler()) return def;
+    const all = loadMap("vis-auftrag-v3");
+    const v = all[unitId() + ":" + ph];
+    return v && v.trim() ? v : def;
+  };
+  const setAuftrag = (ph, val) => {
+    const all = loadMap("vis-auftrag-v3"), k = unitId() + ":" + ph;
+    if (val && val.trim()) all[k] = val.trim();
+    else delete all[k];
+    saveMap("vis-auftrag-v3", all);
+  };
+  const getBuchCfg = () => {
+    if (isBeamer() && L.beamerBuch) return L.beamerBuch;
+    const defBuch = buchJetzt() || "";
+    const all = isSchueler() ? {} : loadMap("vis-buch-v3");
+    const c = all[unitId()] || {};
+    return { buch: c.buch !== undefined && c.buch !== "" ? c.buch : defBuch, leicht: c.leicht || "", mittel: c.mittel || "", schwer: c.schwer || "", hinweis: c.hinweis || "", qr: !!c.qr };
+  };
+  const saveBuchCfg = cfg => {
+    const all = loadMap("vis-buch-v3"), uid = unitId();
+    if (!uid) return;
+    if (!cfg) delete all[uid];
+    else all[uid] = cfg;
+    saveMap("vis-buch-v3", all);
+  };
+
+  const renderAuftragBlock = (ph, def) => {
+    const val = getAuftrag(ph, def);
+    const parts = String(val).split("·").map(s => s.trim()).filter(Boolean);
+    const tm = val.match(/⏱\s*(\d+)\s*Min/i);
+    const canTimer = tm && typeof window.BOARD_UI !== "undefined" && typeof window.BOARD_UI.openTimer === "function";
+    let h = `<div class="vis-auftrag">${parts.map(s => `<span class="vis-tag">${escH(s)}</span>`).join("")}
+      <span class="auf-act">${canTimer ? `<button class="btn nurL" data-l="timer" data-min="${tm[1]}" title="Timer auf ${tm[1]} Minuten stellen">⏱ ${tm[1]} Min</button>` : ""}
+      <button class="btn nurL" data-l="aedit" data-ph="${ph}" aria-pressed="${L.editAuftrag === ph}">✎ Auftrag</button></span></div>`;
+    if (L.editAuftrag === ph && !isSchueler()){
+      h += `<div class="auftrag-edit" data-ph="${ph}">
+        ${AUFTRAG_GRUPPEN.map(([lbl, items], gi) => `<div class="ae-grp"><span class="ae-lbl">${lbl}:</span>${items.map(it => `<button class="btn" data-l="apill" data-gi="${gi}" data-val="${escH(it)}">${escH(it)}</button>`).join("")}</div>`).join("")}
+        <div class="ae-grp"><input id="ae-inp" type="text" value="${escH(val)}" placeholder="z. B. 👤 Allein · ✏️ Rechnen · 📒 Heft · ⏱ 10 Min" aria-label="Arbeitsanweisung">
+          <button class="btn primary" data-l="asave" data-ph="${ph}">✓ Speichern</button>
+          <button class="btn" data-l="areset" data-ph="${ph}" title="Auf Standard zurücksetzen">↺</button></div>
+      </div>`;
+    }
+    return h;
+  };
+
   /** Aufgabe mit schrittweiser Lösung (für Plenum und Knobelaufgabe) */
+  const renderStepItems = (all, count, n) => all.slice(0, count).map((s, i) => `<li class="${i === n - 1 ? "ans" : ""}">${i === n - 1 ? `<b>✓ Ergebnis:</b> <span class="sol-final">${s}</span>` : `<span class="sol-step">→ ${s}</span>`}</li>`).join("");
   const stepper = (ex, label, isPlen) => {
-    const n = ex.steps.length + 1, all = ex.steps.concat([`<b>Ergebnis:</b> ${ex.a}`]);
+    const n = ex.steps.length + 1, all = ex.steps.concat([ex.a]);
+    if (isBeamer()){
+      const rev = Math.max(0, Math.min(n, L.step));
+      return `<div class="lq"><small>${label}</small>${ex.q}</div>${ex.fig ? `<div class="lfig">${ex.fig}</div>` : ""}
+        ${(ex.tipp || ex.wortHilfe) && !rev ? `<div class="vis-help-box" style="margin-bottom:8px"><div class="vis-help-row"><span class="q-badge">?</span><div>${ex.wortHilfe ? `<b>Wort:</b> ${ex.wortHilfe}${ex.tipp ? "<br>" : ""}` : ""}${ex.tipp || ""}</div></div></div>` : ""}
+        ${ex.starter ? `<details class="lstart"><summary>💬 Satzstarter</summary><div>${ex.starter}</div></details>` : ""}
+        ${rev ? `<ol class="lst beamer-sol">${renderStepItems(all, rev, n)}</ol>` : ""}`;
+    }
+    const preview = isCockpit() ? `<div class="cockpit-preview nurL"><div class="cp-hdr"><span>👁 Musterlösung (nur Laptop)</span><span class="cp-tag">Beamer: ${BEAMER_UI.beamerStep()}/${n}</span></div>${ex.steps.length ? `<ol>${ex.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}<div class="cp-ans">✓ <span class="sol-final">${ex.a}</span></div></div>` : "";
     return `<div class="lq"><small>${label}</small>${ex.q}</div>${ex.fig ? `<div class="lfig">${ex.fig}</div>` : ""}
       ${!isPlen && ex.zeige ? `<div class="lctl" style="margin-bottom:8px"><button class="btn" data-l="zeige">🔍 in der Animation zeigen</button></div>` : ""}
-      ${ex.tipp && !L.step ? `<p class="phint">💡 Tipp: ${ex.tipp}</p>` : ""}
-      <ol class="lst nurL">${all.slice(0, L.step).map((s, i) => `<li class="${i === n - 1 ? "ans" : ""}">${s}</li>`).join("")}</ol>
-      <div class="lctl nurL"><button class="btn primary grow" data-l="step" ${L.step >= n ? "disabled" : ""}>💡 ${L.step ? "nächster Schritt" : "Auflösung"} (${L.step}/${n})</button>
-      <button class="btn" data-l="all" ${L.step >= n ? "disabled" : ""}>alles</button><button class="btn" data-l="back" ${L.step ? "" : "disabled"} title="Schritt zurück">◀</button><button class="btn" data-l="zero" ${L.step ? "" : "disabled"} title="Verdecken">↺</button></div>`;
+      ${(ex.tipp || ex.wortHilfe) && !L.step ? `<div class="vis-help-box" style="margin-bottom:8px"><div class="vis-help-row"><span class="q-badge">?</span><div>${ex.wortHilfe ? `<b>Wort:</b> ${ex.wortHilfe}${ex.tipp ? "<br>" : ""}` : ""}${ex.tipp || ""}</div></div></div>` : ""}
+      ${ex.starter ? `<details class="lstart"><summary>💬 Satzstarter</summary><div>${ex.starter}</div></details>` : ""}
+      <ol class="lst nurL">${renderStepItems(all, L.step, n)}</ol>
+      <div class="lctl nurL"><button class="btn primary grow" data-l="step" ${L.step >= n ? "disabled" : ""}>${L.step ? "→ nächster Schritt" : "✓ Auflösung"} (${L.step}/${n})</button>
+      <button class="btn" data-l="all" ${L.step >= n ? "disabled" : ""}>alles</button><button class="btn" data-l="back" ${L.step ? "" : "disabled"} title="Schritt zurück">◀</button><button class="btn" data-l="zero" ${L.step ? "" : "disabled"} title="Verdecken">↺</button></div>${preview}`;
   };
+
   /** Im Plenum: Animation automatisch auf die aktuelle Frage einstellen (ohne Panel zu schließen) */
+  let inZeige = false;
+  const runZeige = fn => {
+    if (typeof fn !== "function") return;
+    inZeige = true;
+    try { fn(); } catch (_) {}
+    finally { inZeige = false; }
+  };
   const autoZeige = () => {
     if (L.tab !== "plen" || box.hidden) return;
     const d = data(), ex = d && d.plenum && d.plenum[L.k];
-    if (ex && typeof ex.zeige === "function") try { ex.zeige(); } catch (_) {}
+    if (ex) runZeige(ex.zeige);
+  };
+  const autoZeigeAufl = () => {
+    if (isSchueler() || L.tab !== "plen" || box.hidden) return;
+    const d = data(), ex = d && d.plenum && d.plenum[L.k];
+    if (ex) runZeige(ex.zeigeAufl);
   };
   const syncDock = () => {
     const dock = !box.hidden && L.tab === "plen";
     box.classList.toggle("dock-plen", dock);
     if (dock && typeof window.setNavZu === "function") window.setNavZu(true);
   };
+  const syncPhase = () => {
+    const bar = $("#phase-bar");
+    if (!bar) return;
+    const akt = box.hidden ? "ani" : L.tab;
+    bar.querySelectorAll("[data-phase]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.phase === akt)));
+    const pb = $("#phase-buch"), curId = typeof current !== "undefined" ? current : L.id;
+    if (pb){
+      const bTxt = curId && curId !== "start" ? buchJetzt(curId) : null;
+      pb.hidden = !bTxt;
+      if (bTxt) pb.textContent = "📖 " + bTxt;
+    }
+  };
+
+  function renderAufgaben(d){
+    const sch = isSchueler(), uid = unitId(), isBuch = L.aufgMode === "buch";
+    const lvlInfo = LV.find(x => x[0] === L.aufgLvl);
+    const bar = `<div class="aufg-bar">
+      <div class="seg" role="group" aria-label="Übungsart">
+        <button data-l="amode" data-v="vis" aria-pressed="${!isBuch}">✏️ Vis-Aufgaben</button>
+        <button data-l="amode" data-v="buch" aria-pressed="${isBuch}">📖 Buch-Board</button>
+      </div>
+      ${!isBuch ? `<div class="seg" role="group" aria-label="Niveau">
+        ${LV.map(([l, , t]) => `<button data-l="alvl" data-v="${l}" aria-pressed="${L.aufgLvl === l}">${t}</button>`).join("")}
+        <button data-l="alvl" data-v="alle" aria-pressed="${L.aufgLvl === "alle"}">Alle</button>
+      </div>` : ""}
+      <div class="aufg-acts">
+        ${!isBuch && L.aufgLvl !== "alle" && (d.aufgaben[L.aufgLvl] || []).length ? `<button class="btn" data-l="pin" data-v="${L.aufgLvl}" title="Aufgaben über der Animation anheften">📌 Anheften</button>` : ""}
+        ${!isBuch && !sch ? `<button class="btn nurL" data-l="asols" aria-pressed="${L.aufgAllSol}">${L.aufgAllSol ? "👁 Lösungen aus" : "👁 Alle Lösungen"}</button>` : ""}
+        ${isBuch && !sch ? `<button class="btn primary nurL" data-l="bedit" aria-pressed="${L.editBuch}">✎ Buch-Aufgaben</button>` : ""}
+      </div>
+    </div>`;
+
+    if (isBuch){
+      const cfg = getBuchCfg();
+      const rows = [["leicht", "", "★ leicht"], ["mittel", "m", "★★ mittel"], ["schwer", "s", "★★★ schwer"]].filter(([k]) => cfg[k] && cfg[k].trim());
+      const qrUrl = uid && typeof SCHUELER_BASE === "string" ? SCHUELER_BASE + uid + ".html" : "";
+      const qrHtml = cfg.qr && qrUrl && typeof window.QR_SVG === "function"
+        ? `<div class="buch-qr">${window.QR_SVG(qrUrl, { quiet: 3 })}<small>📱 Hilfe-Animation (iPad)</small></div>` : "";
+      let h = bar + renderAuftragBlock("buch", "👤 Allein · 📖 Buch · 📒 Heft · ⏱ 15 Min");
+      if (L.editBuch && !sch){
+        h += `<div class="buch-edit nurL">
+          <label>📖 Buch &amp; Seite<input id="be-buch" type="text" value="${escH(cfg.buch)}" placeholder="z. B. Schnittpunkt 6, S. 83"></label>
+          <label>★ leicht (Nr.)<input id="be-l" type="text" value="${escH(cfg.leicht)}" placeholder="z. B. Nr. 1, 2"></label>
+          <label>★★ mittel (Nr.)<input id="be-m" type="text" value="${escH(cfg.mittel)}" placeholder="z. B. Nr. 4, 5"></label>
+          <label>★★★ schwer (Nr.)<input id="be-s" type="text" value="${escH(cfg.schwer)}" placeholder="z. B. Nr. 8"></label>
+          <label style="grid-column:1/-1">Kurz-Hinweis (optional)<input id="be-hinw" type="text" value="${escH(cfg.hinweis)}" placeholder="z. B. Nur a) und b) lösen · Skizze nicht vergessen"></label>
+          <div class="be-full">
+            <label class="be-chk"><input id="be-qr" type="checkbox"${cfg.qr ? " checked" : ""}> 📱 Hilfe-QR fürs iPad am Board zeigen</label>
+            <button class="btn primary" data-l="bsave">✓ Fertig</button>
+            <button class="btn" data-l="bclr">↺ Leeren</button>
+          </div>
+        </div>`;
+      }
+      h += `<div class="buch-board">
+        <div class="buch-main">
+          <div class="buch-head">📖 ${escH(cfg.buch || "Schulbuch")}</div>
+          ${rows.length ? `<div class="buch-rows">${rows.map(([k, cls, lbl]) => `<div class="buch-row ${cls}"><b>${lbl}</b><span>${escH(cfg[k])}</span></div>`).join("")}</div>`
+            : `<p class="phint">${sch ? "Aufgabennummern nennt deine Lehrkraft." : "Noch keine Aufgabennummern eingetragen – oben „✎ Buch-Aufgaben“ antippen."}</p>`}
+          ${cfg.hinweis ? `<div class="buch-note">📌 ${escH(cfg.hinweis)}</div>` : ""}
+        </div>
+        ${qrHtml}
+      </div>`;
+      return h;
+    }
+
+    const auftrag = renderAuftragBlock("aufg", "👤 Allein · ✏️ Rechnen · 📒 Heft · ⏱ 10 Min");
+    const bm = isBeamer(), cp = isCockpit();
+    const renderTaskItem = (u, l, i) => {
+      const kKey = `l${l}${i}`, helpBtn = (u.tipp || u.wortHilfe) ? `<button class="btn" data-l="rv" data-t="t${l}${i}"><span class="q-badge">?</span> Hilfe</button>` : "";
+      const helpBox = (u.tipp || u.wortHilfe) ? `<div class="rv t" data-r="t${l}${i}" hidden>${u.wortHilfe ? `<b>Wort:</b> ${u.wortHilfe}${u.tipp ? "<br>" : ""}` : ""}${u.tipp || ""}</div>` : "";
+      if (bm){
+        const rev = !!(L.beamerRev && L.beamerRev.has(kKey));
+        return `<li><div class="q">${u.q}</div>${u.fig ? `<div class="lfig">${u.fig}</div>` : ""}${helpBtn ? `<div class="row">${helpBtn}</div>` : ""}${helpBox}${rev ? `<div class="rv beamer-sol">✓ <span class="sol-final">${u.a}</span></div>` : ""}</li>`;
+      }
+      const bBtn = cp ? `<button class="btn b-rev nurL" data-l="brev" data-t="${kKey}" aria-pressed="${BEAMER_UI.hasRevealed(kKey)}" title="Lösung am Beamer zeigen/verdecken">→ Beamer</button>` : "";
+      return `<li><div class="q">${u.q}</div>${u.fig ? `<div class="lfig">${u.fig}</div>` : ""}
+        <div class="row">${helpBtn}<button class="btn primary nurL" data-l="rv" data-t="${kKey}">✓ Lösung</button>${bBtn}</div>
+        ${helpBox}<div class="rv nurL" data-r="${kKey}"${L.aufgAllSol && !sch ? "" : " hidden"}>✓ <span class="sol-final">${u.a}</span></div></li>`;
+    };
+    if (L.aufgLvl === "alle"){
+      return bar + auftrag + `<div class="lev">${LV.map(([l, c, t]) => { const A = d.aufgaben[l] || [];
+        return `<div class="lcard ${c}"><div class="lch"><h3>${t}</h3>${A.length ? `<button class="btn" data-l="pin" data-v="${l}" title="Aufgaben über der Seite stehen lassen">📌 Anheften</button>` : ""}</div>
+          ${A.length ? `<ol class="lal">${A.map((u, i) => renderTaskItem(u, l, i)).join("")}</ol>` : `<p class="phint">Noch keine Aufgaben.</p>`}</div>`; }).join("")}</div>`;
+    }
+
+    const [l, c, t] = lvlInfo || LV[0], A = d.aufgaben[l] || [];
+    return bar + auftrag + `<div class="aufg-board ${c}"><h3>${t}</h3>
+      ${A.length ? `<ol class="lal">${A.map((u, i) => renderTaskItem(u, l, i)).join("")}</ol>` : `<p class="phint">Noch keine Aufgaben.</p>`}</div>`;
+  }
+
+  const notifyBeamer = () => { if (!isBeamer() && window.BEAMER_UI && BEAMER_UI.notify) BEAMER_UI.notify(); };
+
   function render(){
     const d = data(); $("#lern-t").textContent = "📚 " + nameOf(L.id) + (d && d.titel ? " · " + d.titel : "");
     $$("#lern-tab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === L.tab));
     syncDock();
-    if (!d){ body.innerHTML = leer("sind die Unterrichtsinhalte"); return; }
+    syncPhase();
+    if (!d){ body.innerHTML = leer("sind die Unterrichtsinhalte"); notifyBeamer(); return; }
     if (L.tab === "plen"){
       const B = d.plenum, ex = B[L.k];
-      if (!ex){ body.innerHTML = leer("sind die Plenumsfragen"); return; }
+      if (!ex){ body.innerHTML = leer("sind die Plenumsfragen"); notifyBeamer(); return; }
       body.innerHTML = `<div class="lnav">
           <button class="btn" data-l="prev" aria-label="vorige Frage">◀</button>
           <select id="lern-qsel" aria-label="Plenumsfrage wählen">${B.map((b, i) => `<option value="${i}"${i === L.k ? " selected" : ""}>${i + 1}/${B.length} · ${b.typ}</option>`).join("")}</select>
@@ -258,21 +456,19 @@
       const qs = $("#lern-qsel");
       if (qs) qs.addEventListener("change", () => { L.k = +qs.value; L.step = 0; render(); autoZeige(); });
     } else if (L.tab === "aufg"){
-      body.innerHTML = `<div class="lev">${LV.map(([l, c, t]) => { const A = d.aufgaben[l] || [];
-        return `<div class="lcard ${c}"><div class="lch"><h3>${t}</h3>${A.length ? `<button class="btn" data-l="pin" data-v="${l}" title="Aufgaben über der Seite stehen lassen">📌 Anheften</button>` : ""}</div>
-          ${A.length ? `<ol class="lal">${A.map((u, i) => `<li><div class="q">${u.q}</div>${u.fig ? `<div class="lfig">${u.fig}</div>` : ""}
-            <div class="row">${u.tipp ? `<button class="btn" data-l="rv" data-t="t${l}${i}">💡 Tipp</button>` : ""}<button class="btn primary nurL" data-l="rv" data-t="l${l}${i}">✓ Lösung</button></div>
-            ${u.tipp ? `<div class="rv t" data-r="t${l}${i}" hidden>${u.tipp}</div>` : ""}<div class="rv nurL" data-r="l${l}${i}" hidden>${u.a}</div></li>`).join("")}</ol>` : `<p class="phint">Noch keine Aufgaben.</p>`}</div>`; }).join("")}</div>`;
+      body.innerHTML = renderAufgaben(d);
     } else if (L.tab === "kno"){
       body.innerHTML = d.knobel ? `<div class="lknob">${stepper(d.knobel, "🔥 Sehr schwer – für Profis", false)}</div>` : leer("ist die Knobelaufgabe");
     } else if (L.tab === "heft"){
       const h = d.heft;
-      body.innerHTML = h ? `<div class="tafel inl"><h3>📒 ${h.title}</h3><div class="tb"><div class="tt">${h.text}</div><div>${h.svg || ""}${h.tip ? `<div class="tip">${h.tip}</div>` : ""}</div></div>${h.buch ? `<div class="lbuch">📖 Buch: ${h.buch}</div>` : ""}</div>` : leer("ist das Tafelbild");
+      body.innerHTML = h ? `${renderAuftragBlock("heft", h.auftrag || "👤 Allein · ✍️ Abschreiben · 📒 Heft · ⏱ 5 Min")}<div class="tafel inl"><h3>📒 ${h.title}</h3><div class="tb"><div class="tt">${h.text}</div><div>${h.svg || ""}${h.tip ? `<div class="tip">${h.tip}</div>` : ""}</div></div>${h.buch ? `<div class="lbuch">📖 Buch: ${h.buch}</div>` : ""}</div>` : leer("ist das Tafelbild");
     } else {
       const F = d.fehler;
       body.innerHTML = F.length ? `<div class="lfl">${F.map((f, i) => `<div class="lcard"><h3>⚠️ ${f.title}</h3><div class="q">${f.problem}</div><div class="rv"><b>Merke:</b> ${f.merke}</div>${f.zeige ? `<button class="btn" data-l="fz" data-i="${i}">🔍 in der Animation zeigen</button>` : ""}</div>`).join("")}</div>` : leer("sind die typischen Fehler");
     }
+    notifyBeamer();
   }
+
   /** Aufgaben eines Niveaus anheften (ohne Lösungen) */
   function pinLevel(l){
     const d = data(), A = d.aufgaben[l] || [], t = LV.find(x => x[0] === l);
@@ -283,14 +479,49 @@
   }
   pin.addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b) return;
     if (b.dataset.p === "x") pin.hidden = true; else pin.classList.toggle("klein"); });
+
   const stepsOf = () => (L.tab === "kno" ? data().knobel : data().plenum[L.k]).steps.length + 1;
   body.addEventListener("click", e => {
     const b = e.target.closest("[data-l]"); if (!b || b.disabled) return; const a = b.dataset.l, d = data();
     if (a === "rv"){ const r = body.querySelector(`[data-r="${b.dataset.t}"]`); r.hidden = !r.hidden; return; }
+    if (a === "brev"){ if (window.BEAMER_UI && BEAMER_UI.toggleRevealKey) BEAMER_UI.toggleRevealKey(b.dataset.t); return; }
     if (a === "pin"){ pinLevel(b.dataset.v); close(); return; }
-    if (a === "zeige"){ const f = (L.tab === "kno" ? d.knobel : d.plenum[L.k]).zeige; if (L.tab !== "plen") close(); if (f) f(); return; }
+    if (a === "zeige"){ const f = (L.tab === "kno" ? d.knobel : d.plenum[L.k]).zeige; if (L.tab !== "plen") close(); runZeige(f); return; }
     if (a === "fz"){ const f = d.fehler[+b.dataset.i].zeige; close(); if (f) f(); return; }
+    if (a === "timer"){ if (window.BOARD_UI && window.BOARD_UI.openTimer) window.BOARD_UI.openTimer(+b.dataset.min || 5); return; }
+    if (a === "aedit"){ L.editAuftrag = L.editAuftrag === b.dataset.ph ? null : b.dataset.ph; render(); return; }
+    if (a === "apill"){
+      const inp = $("#ae-inp"); if (!inp) return;
+      const gi = +b.dataset.gi, val = b.dataset.val, opts = AUFTRAG_GRUPPEN[gi][1];
+      let parts = inp.value.split("·").map(s => s.trim()).filter(Boolean);
+      const idx = parts.findIndex(p => opts.includes(p));
+      if (idx >= 0) parts[idx] = val; else parts.push(val);
+      inp.value = parts.join(" · ");
+      return;
+    }
+    if (a === "asave"){ const inp = $("#ae-inp"); if (inp) setAuftrag(b.dataset.ph, inp.value); L.editAuftrag = null; render(); return; }
+    if (a === "areset"){ setAuftrag(b.dataset.ph, ""); L.editAuftrag = null; render(); return; }
+    if (a === "amode"){ L.aufgMode = b.dataset.v; L.editBuch = false; L.editAuftrag = null; render(); return; }
+    if (a === "alvl"){ L.aufgLvl = b.dataset.v; render(); return; }
+    if (a === "asols"){ if (!isSchueler()) L.aufgAllSol = !L.aufgAllSol; render(); return; }
+    if (a === "bedit"){ if (!isSchueler()) L.editBuch = !L.editBuch; render(); return; }
+    if (a === "bsave"){
+      if (!isSchueler()){
+        saveBuchCfg({
+          buch: ($("#be-buch") && $("#be-buch").value.trim()) || "",
+          leicht: ($("#be-l") && $("#be-l").value.trim()) || "",
+          mittel: ($("#be-m") && $("#be-m").value.trim()) || "",
+          schwer: ($("#be-s") && $("#be-s").value.trim()) || "",
+          hinweis: ($("#be-hinw") && $("#be-hinw").value.trim()) || "",
+          qr: !!($("#be-qr") && $("#be-qr").checked)
+        });
+      }
+      L.editBuch = false; render(); return;
+    }
+    if (a === "bclr"){ if (!isSchueler()) saveBuchCfg(null); L.editBuch = false; render(); return; }
+
     let qChanged = false;
+    const prevStep = L.step;
     if (a === "go"){ L.k = +b.dataset.i; L.step = 0; qChanged = true; }
     if (a === "prev"){ L.k = (L.k - 1 + d.plenum.length) % d.plenum.length; L.step = 0; qChanged = true; }
     if (a === "next"){ L.k = (L.k + 1) % d.plenum.length; L.step = 0; qChanged = true; }
@@ -299,27 +530,122 @@
     if (a === "back") L.step = Math.max(0, L.step - 1);
     if (a === "zero") L.step = 0;
     render();
-    if (qChanged) autoZeige();
+    if (qChanged || (a === "zero" && L.tab === "plen")) autoZeige();
+    else if (L.tab === "plen" && (a === "step" || a === "all") && L.step >= stepsOf() && prevStep < stepsOf()) autoZeigeAufl();
     if (a === "step" || a === "all"){ const li = body.querySelector(".lst li:last-child"); if (li) li.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
-  $("#lern-tab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; L.tab = b.dataset.v; L.step = 0; render(); autoZeige(); body.scrollTop = 0; });
-  const open = () => { const kk = keyOf(current); if (L.id !== current || L.key !== kk){ L.id = current; L.key = kk; L.k = 0; L.step = 0; L.tab = "plen"; }
+
+  $("#lern-tab").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    L.tab = b.dataset.v; L.step = 0; L.editAuftrag = null; L.editBuch = false;
+    render(); autoZeige(); body.scrollTop = 0;
+  });
+
+  const open = (tab, opts) => {
+    if (typeof current === "undefined" || current === "start") return;
+    const kk = keyOf(current);
+    if (L.id !== current || L.key !== kk){
+      L.id = current; L.key = kk; L.k = 0; L.step = 0;
+      L.aufgMode = "vis"; L.aufgAllSol = false; L.editBuch = false; L.editAuftrag = null;
+      L.tab = "plen";
+    }
+    if (typeof tab === "string" && TABS.some(t => t[0] === tab)){
+      if (L.tab !== tab) L.step = 0;
+      L.tab = tab;
+    }
+    if (opts && opts.buch) L.aufgMode = "buch";
+    L.editAuftrag = null; L.editBuch = false;
     const m = mod(L.id); if (m && m.lern) cache = norm(m.lern());
-    box.hidden = false; render(); autoZeige(); $("#lern-x").focus(); };
-  const close = () => { box.hidden = true; box.classList.remove("dock-plen"); btn.focus(); };
-  btn.addEventListener("click", open); $("#lern-x").addEventListener("click", close);
+    box.hidden = false;
+    render(); autoZeige();
+    body.scrollTop = 0;
+  };
+  const close = () => {
+    box.hidden = true; box.classList.remove("dock-plen");
+    L.editAuftrag = null; L.editBuch = false;
+    syncPhase();
+    notifyBeamer();
+  };
+
+  const bar = $("#phase-bar");
+  if (bar){
+    bar.addEventListener("click", e => {
+      const p = e.target.closest("[data-phase]");
+      if (p){
+        if (p.dataset.phase === "ani") close();
+        else open(p.dataset.phase);
+        p.blur(); return;
+      }
+      if (e.target.closest("#phase-buch")){ open("aufg", { buch: true }); return; }
+      if (e.target.closest("#phase-druck")){ if (window.DRUCK) window.DRUCK.oeffne(); }
+    });
+  } else {
+    btn.addEventListener("click", () => open("plen"));
+  }
+  $("#lern-x").addEventListener("click", () => { close(); btn.focus(); });
   box.addEventListener("click", e => { if (e.target === box && L.tab !== "plen") close(); });
-  /* Tasten im Fenster: → / Leertaste nächster Schritt, ← zurück, Esc schließen. Das Thema dahinter bekommt keine Tasten. */
+
+  /* Tasten im Fenster: 1–4 Phasen, → / Leertaste nächster Schritt, ← zurück, Esc schließen. */
   document.addEventListener("keydown", e => {
     if (box.hidden) return;
-    if (e.key === "Escape"){ close(); e.preventDefault(); }
-    else if (!document.body.classList.contains("schueler") && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target.closest && e.target.closest("button,select,input") && (e.key === " " || e.key === "Enter"))){
-      if (e.key === "ArrowRight" || e.key === " "){ L.step = Math.min(L.step + 1, stepsOf()); render(); e.preventDefault(); }
-      else if (e.key === "ArrowLeft"){ L.step = Math.max(0, L.step - 1); render(); e.preventDefault(); }
+    if (e.key === "Escape"){ close(); btn.focus(); e.preventDefault(); }
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !(e.target.closest && e.target.closest("input,textarea,select"))){
+      if (e.key === "1"){ close(); e.preventDefault(); }
+      else if (e.key === "2"){ open("plen"); e.preventDefault(); }
+      else if (e.key === "3"){ open("heft"); e.preventDefault(); }
+      else if (e.key === "4"){ open("aufg"); e.preventDefault(); }
+      else if (!isSchueler() && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target.closest && e.target.closest("button,select,input") && (e.key === " " || e.key === "Enter"))){
+        if (e.key === "ArrowRight" || e.key === " "){ const prev = L.step; L.step = Math.min(L.step + 1, stepsOf()); render(); if (L.tab === "plen" && L.step >= stepsOf() && prev < stepsOf()) autoZeigeAufl(); e.preventDefault(); }
+        else if (e.key === "ArrowLeft"){ L.step = Math.max(0, L.step - 1); render(); e.preventDefault(); }
+      }
     }
     e.stopImmediatePropagation();
   }, true);
-  window.LERN_UI = { open, close, closePin: () => { pin.hidden = true; }, isOpen: () => !box.hidden, norm, daten: () => data(), id: () => L.id };
+
+  const getState = () => {
+    const d = data();
+    const aufgDef = L.tab === "heft" ? (d && d.heft && d.heft.auftrag) || "👤 Allein · ✍️ Abschreiben · 📒 Heft · ⏱ 5 Min"
+      : L.aufgMode === "buch" ? "👤 Allein · 📖 Buch · 📒 Heft · ⏱ 15 Min"
+      : "👤 Allein · ✏️ Rechnen · 📒 Heft · ⏱ 10 Min";
+    const ph = L.tab === "heft" ? "heft" : L.aufgMode === "buch" ? "buch" : "aufg";
+    return {
+      open: !box.hidden,
+      tab: L.tab,
+      k: L.k,
+      aufgMode: L.aufgMode,
+      aufgLvl: L.aufgLvl,
+      auftrag: (L.tab === "heft" || L.tab === "aufg") ? getAuftrag(ph, aufgDef) : "",
+      buch: L.tab === "aufg" && L.aufgMode === "buch" ? getBuchCfg() : null
+    };
+  };
+  const applyBeamer = st => {
+    if (!st) return;
+    L.beamerAuftrag = st.auftrag || "";
+    L.beamerBuch = st.buch || null;
+    L.beamerRev = new Set(Array.isArray(st.beamerRev) ? st.beamerRev : []);
+    if (!st.open){
+      if (!box.hidden) close();
+      return;
+    }
+    if (typeof current === "undefined" || current === "start") return;
+    const kk = keyOf(current);
+    if (L.id !== current || L.key !== kk){
+      L.id = current; L.key = kk;
+      const m = mod(L.id); if (m && m.lern) cache = norm(m.lern());
+    }
+    L.tab = TABS.some(t => t[0] === st.tab) ? st.tab : "plen";
+    L.k = typeof st.k === "number" ? st.k : 0;
+    L.aufgMode = st.aufgMode || "vis";
+    L.aufgLvl = st.aufgLvl || "leicht";
+    L.step = typeof st.beamerStep === "number" ? st.beamerStep : 0;
+    L.editAuftrag = null; L.editBuch = false; L.aufgAllSol = false;
+    box.hidden = false;
+    render();
+    autoZeige();
+  };
+
+  syncPhase();
+  window.LERN_UI = { open, close, closePin: () => { pin.hidden = true; }, isOpen: () => !box.hidden, inZeige: () => inZeige, norm, daten: () => data(), id: () => L.id, syncPhase, getState, applyBeamer, refreshCockpit: () => { if (!box.hidden) render(); } };
 })();
 
 /* ================= Druck: 🖨 Arbeitsblatt und Lösungsblatt (A4) aus den Unterrichtsinhalten =================
