@@ -585,21 +585,46 @@
   $("#lern-x").addEventListener("click", () => { close(); btn.focus(); });
   box.addEventListener("click", e => { if (e.target === box && L.tab !== "plen") close(); });
 
-  /* Tasten im Fenster: 1–4 Phasen, → / Leertaste nächster Schritt, ← zurück, Esc schließen. */
+  /* Tasten im Fenster: 1–4 Phasen, → / PageDown / Leertaste nächster Schritt, ← / PageUp zurück, Esc schließen. */
   document.addEventListener("keydown", e => {
     if (box.hidden) return;
-    if (e.key === "Escape"){ close(); btn.focus(); e.preventDefault(); }
-    else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !(e.target.closest && e.target.closest("input,textarea,select"))){
-      if (e.key === "1"){ close(); e.preventDefault(); }
-      else if (e.key === "2"){ open("plen"); e.preventDefault(); }
-      else if (e.key === "3"){ open("heft"); e.preventDefault(); }
-      else if (e.key === "4"){ open("aufg"); e.preventDefault(); }
-      else if (!isSchueler() && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target.closest && e.target.closest("button,select,input") && (e.key === " " || e.key === "Enter"))){
-        if (e.key === "ArrowRight" || e.key === " "){ const prev = L.step; L.step = Math.min(L.step + 1, stepsOf()); render(); if (L.tab === "plen" && L.step >= stepsOf() && prev < stepsOf()) autoZeigeAufl(); e.preventDefault(); }
-        else if (e.key === "ArrowLeft"){ L.step = Math.max(0, L.step - 1); render(); e.preventDefault(); }
+    let handled = false;
+    if (e.key === "Escape"){ close(); btn.focus(); handled = true; }
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !(e.target && e.target.closest && e.target.closest("input,textarea,select"))){
+      if (e.key === "1"){ close(); handled = true; }
+      else if (e.key === "2"){ open("plen"); handled = true; }
+      else if (e.key === "3"){ open("heft"); handled = true; }
+      else if (e.key === "4"){ open("aufg"); handled = true; }
+      else if (!isSchueler() && (L.tab === "plen" || L.tab === "kno") && data() && (L.tab === "kno" ? data().knobel : data().plenum[L.k]) && !(e.target && e.target.closest && e.target.closest("button,select,input") && (e.key === " " || e.key === "Enter"))){
+        const isNext = e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ";
+        const isPrev = e.key === "ArrowLeft" || e.key === "PageUp";
+        if (isNext){
+          const prev = L.step;
+          if (isCockpit()){
+            BEAMER_UI.revealStep("next");
+            L.step = Math.max(L.step, BEAMER_UI.beamerStep());
+          } else {
+            L.step = Math.min(L.step + 1, stepsOf());
+          }
+          render();
+          if (L.tab === "plen" && L.step >= stepsOf() && prev < stepsOf()) autoZeigeAufl();
+          handled = true;
+        } else if (isPrev){
+          if (isCockpit()){
+            BEAMER_UI.revealStep("prev");
+            L.step = Math.min(L.step, BEAMER_UI.beamerStep());
+          } else {
+            L.step = Math.max(0, L.step - 1);
+          }
+          render();
+          handled = true;
+        }
       }
     }
-    e.stopImmediatePropagation();
+    if (handled){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
   }, true);
 
   const getState = () => {
