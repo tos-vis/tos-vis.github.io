@@ -1203,7 +1203,7 @@ body.praes .lern.dock-plen{padding-top:42px}
 <noscript style="grid-column:1/-1"><div style="position:relative;z-index:200;margin:0;padding:24px 20px;background:#fff7d6;color:#1a1400;font:22px/1.5 system-ui,sans-serif;border-bottom:4px solid #b58900"><b>Diese Seite braucht JavaScript.</b> Du siehst gerade nur eine Vorschau. Öffne die Datei in einem Browser (Chrome, Safari, Firefox). iPhone/iPad: Falls das nicht geht, frag nach dem Link.</div></noscript>
 <header class="top">
   <button id="nav-tog" aria-expanded="true" title="Menü links ein-/ausklappen (Taste M)" aria-label="Menü ein- oder ausklappen">☰</button>
-  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.201</span></div>
+  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.202</span></div>
   <div class="exinfo"><b id="ex-t"></b><span id="ex-k"></span><button class="btn" id="ex-ab" hidden>📄 Arbeitsblatt</button></div>
   <div class="faecher" role="group" aria-label="Fach">
     <button class="fach" data-fach="mathe" aria-pressed="false"><span aria-hidden="true">∑</span>Mathe</button>
@@ -1482,13 +1482,13 @@ body.praes .lern.dock-plen{padding-top:42px}
 <!-- ============ Trigonometrie ============ -->
 <section class="view" id="v-trigonometrie">
  <div class="layout">
-  <div class="card stage"><canvas aria-label="Einheitskreis und Sinuskurve"></canvas><div class="chips" id="tr-chips"></div></div>
+  <div class="card stage"><canvas aria-label="Einheitskreis und Funktionsgraphen für sin, cos, tan und Umkehrfunktionen"></canvas><div class="chips" id="tr-chips"></div></div>
   <aside class="card panel">
-    <div class="phead"><h2>Sinus und Kosinus</h2><div class="sub">Der Punkt läuft auf dem Einheitskreis (Radius 1).</div></div>
+    <div class="phead"><h2>Trigonometrie am Einheitskreis</h2><div class="sub">sin, cos, tan und sin⁻¹, cos⁻¹, tan⁻¹ am Kreis und im Graphen.</div></div>
     <div class="formula"><div class="gen">Am Einheitskreis gilt</div><div class="cur" id="tr-cur"></div></div>
     <div id="tr-params"></div>
     <div class="results" id="tr-res"></div>
-    <div class="kbd"><kbd>Leertaste</kbd> Start/Stopp · <kbd>←</kbd> <kbd>→</kbd> Winkel</div>
+    <div class="kbd"><kbd>Leertaste</kbd> Start/Stopp · <kbd>←</kbd> <kbd>→</kbd> Winkel · Punkt am Kreis ziehen</div>
   </aside>
  </div>
 </section>
@@ -1547,7 +1547,7 @@ body.praes .lern.dock-plen{padding-top:42px}
 
 <script>
 "use strict";
-const EXPORT = {"id": "ma-9-funktionen", "titel": "Funktionen", "fach": "mathe", "klasse": 9, "stand": "18.12.2026", "version": "v2.0.201", "physik": null, "abPdf": "./ma-9-funktionen-ab.pdf"};
+const EXPORT = {"id": "ma-9-funktionen", "titel": "Funktionen", "fach": "mathe", "klasse": 9, "stand": "21.12.2026", "version": "v2.0.202", "physik": null, "abPdf": "./ma-9-funktionen-ab.pdf"};
 const EXPORT_KIT = "";
 /* Export-Modus (Schülerdatei): fest Schülermodus, genau eine Einheit, keine Navigation */
 if (EXPORT) document.body.classList.add("export", "schueler");
@@ -3350,17 +3350,256 @@ MODS.zufall = (() => {
 
 /* ================= Trigonometrie ================= */
 MODS.trigonometrie = (() => {
-  const st = { ang: 30, playing: false, show: { cos: true, tan: false } };
+  const FUNCS = [
+    { k: "sin",  label: "sin",   inv: false },
+    { k: "cos",  label: "cos",   inv: false },
+    { k: "tan",  label: "tan",   inv: false },
+    { k: "asin", label: "sin⁻¹", inv: true  },
+    { k: "acos", label: "cos⁻¹", inv: true  },
+    { k: "atan", label: "tan⁻¹", inv: true  },
+  ];
+  const isHell = () => document.body.classList.contains("hell");
+  const fcol = k => {
+    const h = isHell();
+    if (k === "sin")  return K.c2;
+    if (k === "asin") return h ? "#e11d48" : "#fda4af";
+    if (k === "cos")  return K.c3;
+    if (k === "acos") return h ? "#0284c7" : "#38bdf8";
+    if (k === "tan")  return K.c4;
+    if (k === "atan") return h ? "#a21caf" : "#e879f9";
+    return K.c1;
+  };
+  const hexA = (hx, a) => {
+    const m = String(hx || "").match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return hx;
+    let s = m[1]; if (s.length === 3) s = [...s].map(c => c + c).join("");
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+    return `rgba(${r},${g},${b},${a})`;
+  };
+  const st = { ang: 30, playing: false, show: { sin: true, cos: true, tan: false, asin: false, acos: false, atan: false } };
   const S = Stage("trigonometrie", draw);
-  let raf = null, last = 0, visible = false;
+  let raf = null, last = 0, visible = false, lastGeom = null, drag = false;
   const rad = d => d * Math.PI / 180;
+  const deg = r => r * 180 / Math.PI;
+  const ringDot = (ctx, x, y, c, r = 7) => {
+    ctx.save();
+    ctx.fillStyle = K.bg || "#0c1013"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  function syncChipColors(){
+    $$("#tr-chips .chip").forEach((b, i) => {
+      const f = FUNCS[i]; if (!f) return;
+      b.style.color = fcol(f.k);
+      b.setAttribute("aria-pressed", String(!!st.show[f.k]));
+    });
+  }
+  function drawLegend(ctx, items, x1, y0){
+    if (!items.length) return;
+    ctx.save(); ctx.font = `700 13px ${FONT}`; ctx.textBaseline = "middle";
+    let cx = x1;
+    for (let i = items.length - 1; i >= 0; i--){
+      const it = items[i], tw = ctx.measureText(it.label).width;
+      const bw = tw + 26, bx = cx - bw;
+      ctx.fillStyle = K.tagbg || "rgba(12,16,19,.86)";
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, y0 - 10, bw, 20, 4); else ctx.rect(bx, y0 - 10, bw, 20); ctx.fill();
+      ctx.strokeStyle = it.col; ctx.lineWidth = it.dash ? 2.5 : 3; ctx.setLineDash(it.dash ? [4, 3] : []);
+      ctx.beginPath(); ctx.moveTo(bx + 6, y0); ctx.lineTo(bx + 18, y0); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = it.col; ctx.textAlign = "left"; ctx.fillText(it.label, bx + 22, y0 + 0.5);
+      cx = bx - 6;
+    }
+    ctx.restore();
+  }
+  function drawFwdGraph(ctx, box, ang, a, pl, fullMode, ccx, ccy, cR, px, py){
+    const { x0, y0, w, h } = box, x1 = x0 + w, y1 = y0 + h;
+    const hasTan = !!st.show.tan;
+    const yMax = hasTan ? 2.4 : (fullMode ? 1 : 1.35);
+    const cyG = fullMode ? ccy : y0 + h / 2;
+    const sy = fullMode && !hasTan ? cR : (h * 0.44) / yMax;
+    const GX = d => x0 + (d / 360) * w;
+    const GY = v => cyG - v * sy;
+    const cSin = fcol("sin"), cCos = fcol("cos"), cTan = fcol("tan");
+
+    ctx.save();
+    // Achsen & Hilfslinien
+    ctx.strokeStyle = K.muted; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, cyG); ctx.lineTo(x1, cyG); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.strokeStyle = K.grid || "rgba(255,255,255,.09)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    [1, -1].forEach(v => { const yy = GY(v); if (yy >= y0 - 2 && yy <= y1 + 2){ ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); } });
+    ctx.stroke();
+
+    // Ticks
+    ctx.fillStyle = K.muted; ctx.font = `600 12px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let d = 90; d <= 360; d += 90){
+      const x = GX(d);
+      ctx.strokeStyle = K.muted; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x, cyG - 4); ctx.lineTo(x, cyG + 4); ctx.stroke();
+      ctx.fillText(d + "°", x, Math.min(y1 - 12, cyG + 6));
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText("1", x0 - 6, GY(1)); ctx.fillText("−1", x0 - 6, GY(-1));
+    if (hasTan){ ctx.fillText("2", x0 - 6, GY(2)); ctx.fillText("−2", x0 - 6, GY(-2)); }
+
+    // Clip für Kurven
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 - 2, w + 4, h + 4); ctx.clip();
+
+    if (hasTan){
+      ctx.strokeStyle = hexA(cTan, 0.42); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+      [90, 270].forEach(d => { const x = GX(d); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); });
+      ctx.setLineDash([]);
+    }
+
+    const plotSimple = (fn, col, lw, upto, dash) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.beginPath();
+      for (let d = 0; d <= upto; d += 1){
+        const x = GX(d), y = GY(fn(rad(d)));
+        d ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    const plotTan = (col, lw, upto) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      let open = false, prevY = 0;
+      for (let d = 0; d <= upto; d += 1){
+        const ra = rad(d), c = Math.cos(ra);
+        if (Math.abs(c) < 0.035){ open = false; continue; }
+        const val = Math.tan(ra), x = GX(d), y = GY(val);
+        if (!isFinite(val) || Math.abs(val) > yMax * 1.4 || (open && Math.abs(y - prevY) > h * 0.8)){ open = false; continue; }
+        if (!open){ ctx.moveTo(x, y); open = true; } else ctx.lineTo(x, y);
+        prevY = y;
+      }
+      ctx.stroke();
+    };
+
+    // Schwache Vorschau 0..360°
+    if (st.show.sin) plotSimple(Math.sin, hexA(cSin, 0.28), 2, 360);
+    if (st.show.cos) plotSimple(Math.cos, hexA(cCos, 0.28), 2, 360);
+    if (st.show.tan) plotTan(hexA(cTan, 0.26), 2, 360);
+
+    // Live-Kurve 0..α
+    if (st.show.sin) plotSimple(Math.sin, cSin, 3.5, ang);
+    if (st.show.cos) plotSimple(Math.cos, cCos, 3.5, ang);
+    if (st.show.tan) plotTan(cTan, 3.5, ang);
+
+    // Aktive Punkte bei α
+    const gx = GX(ang);
+    ctx.strokeStyle = hexA(K.c1, 0.35); ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); ctx.stroke(); ctx.setLineDash([]);
+    if (st.show.cos) dot(ctx, gx, GY(Math.cos(a)), cCos, 6.5);
+    if (st.show.tan && Math.abs(Math.cos(a)) > 0.035){
+      const tv = Math.tan(a);
+      if (Math.abs(tv) <= yMax * 1.05) dot(ctx, gx, GY(tv), cTan, 6.5);
+    }
+    if (st.show.sin) dot(ctx, gx, GY(Math.sin(a)), cSin, 7);
+    ctx.restore();
+
+    // Projektionslinie vom Einheitskreis zum sin-Graphen (im Vollmodus)
+    if (fullMode && !hasTan && st.show.sin){
+      ctx.setLineDash([5, 6]); ctx.strokeStyle = hexA(cSin, 0.65); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(gx, GY(Math.sin(a))); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    const leg = [];
+    if (st.show.sin) leg.push({ label: "sin α", col: cSin });
+    if (st.show.cos) leg.push({ label: "cos α", col: cCos });
+    if (st.show.tan) leg.push({ label: "tan α", col: cTan });
+    ctx.fillStyle = K.muted; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("f(α) · α in Grad", x0 + 6, y0 - 4);
+    drawLegend(ctx, leg, x1, y0 - 11);
+    ctx.restore();
+  }
+  function drawInvGraph(ctx, box, a){
+    const { x0, y0, w, h } = box, x1 = x0 + w, y1 = y0 + h;
+    const hasAsin = !!st.show.asin, hasAcos = !!st.show.acos, hasAtan = !!st.show.atan;
+    const xMax = hasAtan ? 2.4 : 1.25;
+    const IX = x => x0 + ((x + xMax) / (2 * xMax)) * w;
+    const IY = d => y1 - ((d + 90) / 270) * h; // −90° .. +180°
+    const cAsin = fcol("asin"), cAcos = fcol("acos"), cAtan = fcol("atan");
+
+    ctx.save();
+    // Achsen & Hilfslinien
+    ctx.strokeStyle = K.muted; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, IY(0)); ctx.lineTo(x1, IY(0)); ctx.moveTo(IX(0), y0); ctx.lineTo(IX(0), y1); ctx.stroke();
+
+    ctx.strokeStyle = K.grid || "rgba(255,255,255,.09)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    [-1, 1].forEach(xv => { const x = IX(xv); ctx.moveTo(x, y0); ctx.lineTo(x, y1); });
+    [90, 180, -90].forEach(dv => { const y = IY(dv); ctx.moveTo(x0, y); ctx.lineTo(x1, y); });
+    ctx.stroke();
+
+    // Ticks
+    ctx.fillStyle = K.muted; ctx.font = `600 12px ${FONT}`;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    (hasAtan ? [-2, -1, 1, 2] : [-1, 1]).forEach(xv => {
+      const x = IX(xv);
+      ctx.fillText(xv < 0 ? "−" + Math.abs(xv) : String(xv), x, IY(0) + 5);
+    });
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [-90, 90, 180].forEach(dv => {
+      ctx.fillText((dv < 0 ? "−" + Math.abs(dv) : String(dv)) + "°", IX(0) - 6, IY(dv));
+    });
+
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 - 2, w + 4, h + 4); ctx.clip();
+    if (hasAtan){
+      ctx.strokeStyle = hexA(cAtan, 0.4); ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
+      [-90, 90].forEach(dv => { ctx.beginPath(); ctx.moveTo(x0, IY(dv)); ctx.lineTo(x1, IY(dv)); ctx.stroke(); });
+      ctx.setLineDash([]);
+    }
+
+    const plotInv = (fn, xmin, xmax, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([7, 4]); ctx.beginPath();
+      const steps = 140;
+      for (let i = 0; i <= steps; i++){
+        const xv = xmin + (xmax - xmin) * (i / steps);
+        const yv = deg(fn(xv));
+        const x = IX(xv), y = IY(yv);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+
+    if (hasAsin) plotInv(Math.asin, -1, 1, cAsin);
+    if (hasAcos) plotInv(Math.acos, -1, 1, cAcos);
+    if (hasAtan) plotInv(Math.atan, -xMax, xMax, cAtan);
+
+    const drawInvPt = (xv, dv, col) => {
+      const px = IX(xv), py = IY(dv);
+      ctx.strokeStyle = hexA(col, 0.5); ctx.lineWidth = 1.4; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(px, IY(0)); ctx.lineTo(px, py); ctx.lineTo(IX(0), py); ctx.stroke(); ctx.setLineDash([]);
+      ringDot(ctx, px, py, col, 6.5);
+    };
+    const s = Math.sin(a), c = Math.cos(a);
+    if (hasAsin) drawInvPt(s, deg(Math.asin(clamp(s, -1, 1))), cAsin);
+    if (hasAcos) drawInvPt(c, deg(Math.acos(clamp(c, -1, 1))), cAcos);
+    if (hasAtan && Math.abs(c) > 0.02){
+      const t = Math.tan(a);
+      if (Math.abs(t) <= xMax) drawInvPt(t, deg(Math.atan(t)), cAtan);
+    }
+    ctx.restore();
+
+    const leg = [];
+    if (hasAsin) leg.push({ label: "sin⁻¹(x)", col: cAsin, dash: true });
+    if (hasAcos) leg.push({ label: "cos⁻¹(x)", col: cAcos, dash: true });
+    if (hasAtan) leg.push({ label: "tan⁻¹(x)", col: cAtan, dash: true });
+    ctx.fillStyle = K.muted; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("f⁻¹(x) · Winkel in Grad", x0 + 6, y0 - 4);
+    drawLegend(ctx, leg, x1, y0 - 11);
+    ctx.restore();
+  }
   function draw(ctx, W, H){
     const sf = S.safe(), pl = createLabelPlacer(W, H, 6);
     pl.add(0, 0, W, sf.top); pl.add(0, H - sf.bottom, W, sf.bottom);
-    const avH = Math.max(120, H - sf.top - sf.bottom - 20);
-    const R = Math.min(avH * 0.36, W * 0.17), cx = R + 46, cy = sf.top + 10 + avH / 2;
-    const gx0 = cx + R + 50, gx1 = W - 24, gw = gx1 - gx0, GX = d => gx0 + d / 360 * gw;
-    const a = rad(st.ang), px = cx + R * Math.cos(a), py = cy - R * Math.sin(a), fs = clamp(R * 0.13, 13, 18);
+    const avH = Math.max(150, H - sf.top - sf.bottom - 20);
+    const R = Math.min(avH * 0.35, W * 0.165), cx = R + 48, cy = sf.top + 10 + avH / 2;
+    lastGeom = { cx, cy, R };
+    const gx0 = cx + R + 54, gx1 = W - 26, gw = Math.max(140, gx1 - gx0);
+    const a = rad(st.ang), px = cx + R * Math.cos(a), py = cy - R * Math.sin(a), fs = clamp(R * 0.13, 13, 17);
+    const s = Math.sin(a), c = Math.cos(a), tanOk = Math.abs(c) > 0.025, t = tanOk ? Math.tan(a) : 0;
+    const cSin = fcol("sin"), cCos = fcol("cos"), cTan = fcol("tan");
+    const cAsin = fcol("asin"), cAcos = fcol("acos"), cAtan = fcol("atan");
+
     ctx.save(); ctx.lineCap = "round";
     // Kreis + Achsen
     ctx.strokeStyle = K.muted; ctx.lineWidth = 1.5;
@@ -3368,68 +3607,176 @@ MODS.trigonometrie = (() => {
     ctx.strokeStyle = K.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
     ctx.fillStyle = K.muted; ctx.font = `600 13px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillText("1", cx + R, cy + 6); ctx.fillText("−1", cx - R, cy + 6);
-    // Graph-Achsen
-    ctx.strokeStyle = K.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx0, cy); ctx.lineTo(gx1, cy); ctx.moveTo(gx0, cy - R - 10); ctx.lineTo(gx0, cy + R + 10); ctx.stroke();
-    ctx.strokeStyle = K.grid || "rgba(255,255,255,.08)"; ctx.beginPath(); [cy - R, cy + R].forEach(y => { ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); }); ctx.stroke();
-    ctx.fillStyle = K.muted; ctx.textAlign = "center";
-    for (let d = 90; d <= 360; d += 90){ const x = GX(d); ctx.beginPath(); ctx.moveTo(x, cy - 4); ctx.lineTo(x, cy + 4); ctx.strokeStyle = K.muted; ctx.stroke(); ctx.fillText(d + "°", x, cy + 8); }
-    ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText("1", gx0 - 6, cy - R); ctx.fillText("−1", gx0 - 6, cy + R);
-    // Kurven
-    const curve = (fn, col, w, upto, dash) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath();
-      for (let d = 0; d <= upto; d += 1){ const x = GX(d), y = cy - R * fn(rad(d)); d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.setLineDash([]); };
-    curve(Math.sin, "rgba(251,113,133,.25)", 2, 360);
-    if (st.show.cos) curve(Math.cos, "rgba(96,165,250,.6)", 2, 360, [6, 6]);
-    curve(Math.sin, K.c2, 3.5, st.ang);
-    // Winkel
-    ctx.strokeStyle = K.c1; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R * 0.25, 0, -a, true); ctx.stroke();
-    tag(ctx, "α", cx + R * 0.36 * Math.cos(a / 2), cy - R * 0.36 * Math.sin(a / 2), K.c1, { size: fs, bg: false, placer: pl });
-    // cos (waagerecht), sin (senkrecht)
-    ctx.lineWidth = 5; ctx.strokeStyle = K.c3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
-    ctx.strokeStyle = K.c2; ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
-    if (st.show.tan && Math.abs(Math.cos(a)) > 0.05){
-      const t = Math.tan(a), ty = cy - R * t; ctx.strokeStyle = K.c4; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx + R, cy); ctx.lineTo(cx + R, clamp(ty, -2000, 4000)); ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, ty); ctx.stroke(); ctx.setLineDash([]);
+
+    // Wertebereich-Bögen für Umkehrfunktionen am Einheitskreis
+    if (st.show.asin){
+      ctx.strokeStyle = hexA(cAsin, 0.30); ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, false); ctx.stroke();
     }
+    if (st.show.acos){
+      ctx.strokeStyle = hexA(cAcos, 0.30); ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0, false); ctx.stroke();
+    }
+    if (st.show.atan){
+      ctx.strokeStyle = hexA(cAtan, 0.25); ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx, cy, R + 5, -Math.PI / 2, Math.PI / 2, false); ctx.stroke();
+    }
+
+    // Winkel α
+    ctx.strokeStyle = K.c1; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.25, 0, -a, true); ctx.stroke();
+    tag(ctx, "α", cx + R * 0.35 * Math.cos(a / 2), cy - R * 0.35 * Math.sin(a / 2), K.c1, { size: fs, bg: false, placer: pl });
+
+    // cos (waagerecht), sin (senkrecht)
+    if (st.show.cos){
+      ctx.lineWidth = 5; ctx.strokeStyle = cCos;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+      tag(ctx, `cos α = ${fmt(c)}`, (cx + px) / 2, cy + (s >= 0 ? 22 : -22), cCos, { size: fs, W, H, placer: pl });
+    }
+    if (st.show.sin){
+      ctx.lineWidth = 5; ctx.strokeStyle = cSin;
+      ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+      tag(ctx, `sin α = ${fmt(s)}`, px + (c >= 0 ? 10 : -10), (py + cy) / 2, cSin, { size: fs, align: c >= 0 ? "left" : "right", W, H, placer: pl });
+    }
+
+    // tan am Einheitskreis (Tangente x = cx + R)
+    const tx = cx + R, tyRaw = cy - R * t;
+    if (st.show.tan){
+      ctx.save(); ctx.beginPath(); ctx.rect(0, sf.top + 6, W, H - sf.top - sf.bottom - 12); ctx.clip();
+      ctx.strokeStyle = hexA(cTan, 0.35); ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(tx, sf.top + 8); ctx.lineTo(tx, H - sf.bottom - 8); ctx.stroke(); ctx.setLineDash([]);
+      if (tanOk){
+        ctx.strokeStyle = cTan; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(tx, cy); ctx.lineTo(tx, clamp(tyRaw, -2000, 4000)); ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, clamp(tyRaw, -2000, 4000)); ctx.stroke(); ctx.setLineDash([]);
+        if (tyRaw >= sf.top + 10 && tyRaw <= H - sf.bottom - 10) dot(ctx, tx, tyRaw, cTan, 6);
+      }
+      ctx.restore();
+      if (tanOk && tyRaw >= sf.top + 14 && tyRaw <= H - sf.bottom - 14){
+        tag(ctx, `tan α = ${fmt(t)}`, tx + 10, (cy + tyRaw) / 2, cTan, { size: Math.max(12, fs - 1), align: "left", W, H, placer: pl });
+      }
+    }
+
+    // Umkehrfunktionen am Einheitskreis (Hauptwert-Winkel + Projektion)
+    const drawInvArc = (bDeg, rFrac, col) => {
+      if (Math.abs(bDeg) < 1) return;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.arc(cx, cy, R * rFrac, 0, -rad(bDeg), bDeg > 0); ctx.stroke(); ctx.setLineDash([]);
+    };
+    if (st.show.asin){
+      const bs = deg(Math.asin(clamp(s, -1, 1))), br = rad(bs);
+      const qx = cx + R * Math.cos(br), qy = py;
+      ctx.strokeStyle = hexA(cAsin, 0.72); ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.stroke(); ctx.setLineDash([]);
+      drawInvArc(bs, 0.38, cAsin);
+      ringDot(ctx, qx, qy, cAsin, 6.5);
+      tag(ctx, `sin⁻¹ = ${fmt(bs, 1)}°`, cx + R * 0.56 * Math.cos(br), cy - R * 0.56 * Math.sin(br), cAsin, { size: Math.max(12, fs - 2), W, H, placer: pl });
+    }
+    if (st.show.acos){
+      const bc = deg(Math.acos(clamp(c, -1, 1))), br = rad(bc);
+      const qx = px, qy = cy - R * Math.sin(br);
+      ctx.strokeStyle = hexA(cAcos, 0.72); ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.stroke(); ctx.setLineDash([]);
+      drawInvArc(bc, 0.49, cAcos);
+      ringDot(ctx, qx, qy, cAcos, 6.5);
+      tag(ctx, `cos⁻¹ = ${fmt(bc, 1)}°`, cx + R * 0.70 * Math.cos(br), cy - R * 0.70 * Math.sin(br), cAcos, { size: Math.max(12, fs - 2), W, H, placer: pl });
+    }
+    if (st.show.atan && tanOk){
+      const bt = deg(Math.atan(t)), br = rad(bt);
+      const qx = cx + R * Math.cos(br), qy = cy - R * Math.sin(br);
+      ctx.strokeStyle = hexA(cAtan, 0.72); ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.moveTo(qx, qy); ctx.lineTo(tx, clamp(tyRaw, sf.top + 8, H - sf.bottom - 8)); ctx.stroke(); ctx.setLineDash([]);
+      drawInvArc(bt, 0.60, cAtan);
+      ringDot(ctx, qx, qy, cAtan, 6.5);
+      tag(ctx, `tan⁻¹ = ${fmt(bt, 1)}°`, cx + R * 0.80 * Math.cos(br), cy - R * 0.80 * Math.sin(br), cAtan, { size: Math.max(12, fs - 2), W, H, placer: pl });
+    }
+
+    // Radius & Punkt P am Einheitskreis
     ctx.strokeStyle = K.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
-    // Verbindung zum Graphen
-    const gx = GX(st.ang), gy = cy - R * Math.sin(a);
-    ctx.setLineDash([5, 6]); ctx.strokeStyle = "rgba(251,113,133,.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]);
-    dot(ctx, px, py, K.accent, 7); dot(ctx, gx, gy, K.c2, 7);
-    tag(ctx, `sin α = ${fmt(Math.sin(a))}`, px + (Math.cos(a) >= 0 ? 10 : -10), (py + cy) / 2, K.c2, { size: fs, align: Math.cos(a) >= 0 ? "left" : "right", W, H, placer: pl });
-    tag(ctx, `cos α = ${fmt(Math.cos(a))}`, (cx + px) / 2, cy + (Math.sin(a) >= 0 ? 22 : -22), K.c3, { size: fs, W, H, placer: pl });
-    tag(ctx, "y = sin α", gx1, cy - R - 24, K.c2, { size: 15, align: "right", W, H, placer: pl });
+    dot(ctx, px, py, K.accent, 7);
+
+    // Rechte Seite: Adaptiver Graph (nur Vorwärts / nur Umkehr / Split / Hinweis)
+    const hasFwd = st.show.sin || st.show.cos || st.show.tan;
+    const hasInv = st.show.asin || st.show.acos || st.show.atan;
+    const topG = sf.top + 24, botG = H - sf.bottom - 18, totH = Math.max(120, botG - topG);
+    if (hasFwd && !hasInv){
+      drawFwdGraph(ctx, { x0: gx0, y0: topG, w: gw, h: totH }, st.ang, a, pl, true, cx, cy, R, px, py);
+    } else if (!hasFwd && hasInv){
+      drawInvGraph(ctx, { x0: gx0, y0: topG, w: gw, h: totH }, a);
+    } else if (hasFwd && hasInv){
+      const gap = 34, hTop = Math.max(70, (totH - gap) * 0.49), hBot = Math.max(70, totH - gap - hTop);
+      drawFwdGraph(ctx, { x0: gx0, y0: topG, w: gw, h: hTop }, st.ang, a, pl, false, cx, cy, R, px, py);
+      drawInvGraph(ctx, { x0: gx0, y0: topG + hTop + gap, w: gw, h: hBot }, a);
+    } else {
+      tag(ctx, "Wähle unten eine Funktion (sin, cos, tan, sin⁻¹, cos⁻¹, tan⁻¹).", gx0 + gw / 2, cy, K.muted, { size: 15, W, H });
+    }
     ctx.restore();
   }
+  // Direktes Ziehen am Einheitskreis
+  const setFromPtr = e => {
+    if (!lastGeom) return false;
+    const r = S.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const dx = x - lastGeom.cx, dy = lastGeom.cy - y;
+    const d = Math.hypot(dx, dy);
+    if (!drag && d > lastGeom.R * 1.45) return false;
+    let degVal = deg(Math.atan2(dy, dx));
+    if (degVal < 0) degVal += 360;
+    stop(); set(Math.round(degVal));
+    return true;
+  };
+  S.cv.addEventListener("pointerdown", e => { if (setFromPtr(e)){ drag = true; S.cv.setPointerCapture(e.pointerId); } });
+  S.cv.addEventListener("pointermove", e => { if (drag) setFromPtr(e); });
+  S.cv.addEventListener("pointerup", () => { drag = false; });
+  S.cv.addEventListener("pointercancel", () => { drag = false; });
+
   const box = $("#tr-params");
   const sl = slider(box, { name: "α", min: 0, max: 360, step: 1, unit: "°", dec: 0, play: true,
-    hint: v => v === 0 || v === 360 ? "Der Punkt liegt rechts: sin = 0, cos = 1." : v < 90 ? "1. Viertel: sin und cos sind positiv." : v === 90 ? "Ganz oben: sin = 1, cos = 0." : v < 180 ? "2. Viertel: sin positiv, cos negativ." : v === 180 ? "Ganz links: sin = 0, cos = −1." : v < 270 ? "3. Viertel: sin und cos sind negativ." : v === 270 ? "Ganz unten: sin = −1, cos = 0." : "4. Viertel: sin negativ, cos positiv.",
+    hint: v => v === 0 || v === 360 ? "Punkt rechts: sin = 0, cos = 1." : v < 90 ? "1. Viertel: sin & cos positiv." : v === 90 ? "Oben: sin = 1, cos = 0 (tan nicht def.)." : v < 180 ? "2. Viertel: sin positiv, cos negativ." : v === 180 ? "Links: sin = 0, cos = −1." : v < 270 ? "3. Viertel: sin & cos negativ." : v === 270 ? "Unten: sin = −1, cos = 0 (tan nicht def.)." : "4. Viertel: sin negativ, cos positiv.",
     onInput: v => { stop(); set(v); }, onPlay: () => st.playing ? stop() : start() });
   function set(v){ st.ang = clamp(v, 0, 360); update(); }
   function update(){
-    const a = rad(st.ang), c = Math.cos(a), s = Math.sin(a), tanUndef = Math.abs(c) < 1e-9;
+    syncChipColors();
+    const a = rad(st.ang), c = Math.cos(a), s = Math.sin(a), tanUndef = Math.abs(c) < 1e-6;
+    const t = tanUndef ? 0 : s / c;
+    const bs = deg(Math.asin(clamp(s, -1, 1))), bc = deg(Math.acos(clamp(c, -1, 1))), bt = tanUndef ? null : deg(Math.atan(t));
     sl.show(Math.round(st.ang));
-    $("#tr-cur").innerHTML = `sin <b>${fmt(st.ang, 0)}°</b> = ${fmt(s)} · cos <b>${fmt(st.ang, 0)}°</b> = ${fmt(c)}`;
-    $("#tr-res").innerHTML = res(K.c1, "Winkel α", `${fmt(st.ang, 0)}°`) + res(K.c2, "sin α (Höhe des Punktes)", fmt(s)) + res(K.c3, "cos α (Weg nach rechts)", fmt(c))
-      + res(K.c4, "tan α = sin α : cos α", tanUndef ? "nicht definiert (cos α = 0)" : fmt(s / c));
+    const cur = [];
+    if (st.show.sin)  cur.push(`<span style="color:${fcol("sin")}">sin <b>${fmt(st.ang, 0)}°</b> = ${fmt(s)}</span>`);
+    if (st.show.cos)  cur.push(`<span style="color:${fcol("cos")}">cos <b>${fmt(st.ang, 0)}°</b> = ${fmt(c)}</span>`);
+    if (st.show.tan)  cur.push(`<span style="color:${fcol("tan")}">tan <b>${fmt(st.ang, 0)}°</b> = ${tanUndef ? "n. def." : fmt(t)}</span>`);
+    if (st.show.asin) cur.push(`<span style="color:${fcol("asin")}">sin⁻¹(${fmt(s)}) = <b>${fmt(bs, 1)}°</b></span>`);
+    if (st.show.acos) cur.push(`<span style="color:${fcol("acos")}">cos⁻¹(${fmt(c)}) = <b>${fmt(bc, 1)}°</b></span>`);
+    if (st.show.atan) cur.push(`<span style="color:${fcol("atan")}">tan⁻¹(${tanUndef ? "–" : fmt(t)}) = <b>${bt === null ? "n. def." : fmt(bt, 1) + "°"}</b></span>`);
+    $("#tr-cur").innerHTML = cur.length ? cur.join(" · ") : "Keine Funktion gewählt";
+    let h = res(K.c1, "Winkel α", `${fmt(st.ang, 0)}°`);
+    if (st.show.sin)  h += res(fcol("sin"),  "sin α (Höhe)", fmt(s));
+    if (st.show.cos)  h += res(fcol("cos"),  "cos α (x-Wert)", fmt(c));
+    if (st.show.tan)  h += res(fcol("tan"),  "tan α = sin : cos", tanUndef ? "nicht definiert" : fmt(t));
+    if (st.show.asin) h += res(fcol("asin"), `sin⁻¹(${fmt(s)}) · [−90°; 90°]`, `${fmt(bs, 1)}°`);
+    if (st.show.acos) h += res(fcol("acos"), `cos⁻¹(${fmt(c)}) · [0°; 180°]`, `${fmt(bc, 1)}°`);
+    if (st.show.atan) h += res(fcol("atan"), `tan⁻¹(${tanUndef ? "–" : fmt(t)}) · (−90°; 90°)`, bt === null ? "nicht definiert" : `${fmt(bt, 1)}°`);
+    $("#tr-res").innerHTML = h;
     S.draw();
   }
   function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; st.ang = (st.ang + 45 * dt) % 360; update(); raf = requestAnimationFrame(loop); }
   function start(){ st.playing = true; sl.play.setAttribute("aria-pressed", "true"); if (visible && !raf){ last = performance.now(); raf = requestAnimationFrame(loop); } }
   function stop(){ st.playing = false; sl.play.setAttribute("aria-pressed", "false"); if (raf) cancelAnimationFrame(raf); raf = null; }
-  chips("#tr-chips", [{ k: "cos", label: "cos-Kurve", col: K.c3 }, { k: "tan", label: "tan", col: K.c4 }], st.show, () => S.draw());
+  chips("#tr-chips", FUNCS.map(f => ({ k: f.k, label: f.label, col: fcol(f.k) })), st.show, () => update());
   update();
   return { S,
     set(ang, opts = {}){
       stop();
-      if (typeof opts.cos === "boolean") st.show.cos = opts.cos;
-      if (typeof opts.tan === "boolean") st.show.tan = opts.tan;
-      $$("#tr-chips .chip").forEach((b, i) => {
-        const k = i === 0 ? "cos" : "tan";
-        b.setAttribute("aria-pressed", String(!!st.show[k]));
-      });
+      st.show.sin  = typeof opts.sin  === "boolean" ? opts.sin  : true;
+      if (typeof opts.cos  === "boolean") st.show.cos  = opts.cos;
+      if (typeof opts.tan  === "boolean") st.show.tan  = opts.tan;
+      st.show.asin = typeof opts.asin === "boolean" ? opts.asin : false;
+      st.show.acos = typeof opts.acos === "boolean" ? opts.acos : false;
+      st.show.atan = typeof opts.atan === "boolean" ? opts.atan : false;
+      syncChipColors();
       set(ang);
     },
-    show(){ visible = true; if (st.playing && !raf){ last = performance.now(); raf = requestAnimationFrame(loop); } S.draw(); },
+    show(){ visible = true; syncChipColors(); if (st.playing && !raf){ last = performance.now(); raf = requestAnimationFrame(loop); } update(); },
     hide(){ visible = false; if (raf) cancelAnimationFrame(raf); raf = null; },
     key(e){
       if (e.key === " "){ e.preventDefault(); st.playing ? stop() : start(); }
