@@ -1352,7 +1352,8 @@ symTopic({
     ];
   },
   heft: { title: "Punktsymmetrie",
-    text: `<p><b>Punktsymmetrisch:</b> Nach einer <span class="mk">halben Drehung (180°)</span> passt die Figur genau auf sich selbst.</p>
+    text: `<p><b>Punktsymmetrisch:</b> Drehe die Figur um <span class="mk">180° (halbe Drehung)</span>.</p>
+      <p>Sie passt genau auf sich selbst.</p>
       <p>D heißt <b>Drehpunkt</b>. P und P′ sind gleich weit von D weg.</p>`,
     svg: `<svg viewBox="0 0 300 220"><g font-family="system-ui,sans-serif" font-weight="700" font-size="18" stroke-linecap="round">
       <path d="M60 40H170V90H80V130H170" fill="none" stroke="#16202a" stroke-width="3"/><path d="M240 180H130V130H220V90H130" fill="none" stroke="#1d4ed8" stroke-width="3"/>
