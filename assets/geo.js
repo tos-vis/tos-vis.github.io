@@ -954,8 +954,8 @@ function axes(ctx, G, nx, ny){
   ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (let j = 1; j <= ny; j++) ctx.fillText(String(j), G.X(0) - 8, G.Y(j));
   ctx.font = `800 ${clamp(G.s * 0.56, 14, 20)}px ${FONT}`;
-  ctx.fillStyle = K.c3; ctx.textAlign = "left"; ctx.fillText("x (rechts)", G.X(nx) + 8, G.Y(0) - 18);
-  ctx.fillStyle = K.c1; ctx.fillText("y (hoch)", G.X(0) + 10, G.Y(ny) - 6);
+  ctx.fillStyle = K.c3; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("x (rechts)", G.X(nx) + 18, G.Y(0) - 8);
+  ctx.fillStyle = K.c1; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("y (hoch)", G.X(0) + 10, G.Y(ny) - 6);
   ctx.restore();
 }
 function walk(ctx, G, p){
@@ -1077,7 +1077,7 @@ geoTopic({
     if (fluss){
       G.line(ctx, V.sub(A, V.mul(n, 0.45)), V.sub(B, V.mul(n, 0.45)), "line", "rgba(56,189,248,.22)", 24);
       G.line(ctx, A, B, "line", K.nav || "#58a8e2", 4.5);
-      G.txt(ctx, "🌊 Fluss g", V.add(B, V.mul(du, 0.8)), K.nav || K.c3, { dy: 28, size: 17, bg: true });
+      G.txt(ctx, "🌊 Fluss g", V.add(A, V.mul(d, 0.3)), K.nav || K.c3, { dy: 30, size: 17, bg: true });
     } else {
       G.line(ctx, A, B, "line", K.accent, 4);
       G.txt(ctx, "g", V.add(B, V.mul(du, 1.4)), K.accent, { dy: 24, size: 22 });

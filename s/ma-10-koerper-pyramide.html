@@ -481,6 +481,19 @@ body.werte-zu .p-hmask{display:flex}
 input[type=range]::-webkit-slider-thumb{background:var(--nav);box-shadow:0 0 0 1.5px var(--nav)}
 input[type=range]::-moz-range-thumb{background:var(--nav);box-shadow:0 0 0 1.5px var(--nav)}
 
+/* Schriftgröße Groß / Sehr groß (⚙ Ansicht oder A+ in der Tafel-Leiste): Bedienfeld wächst mit – in der Hülle und in jeder Animation */
+body.ts-g .layout{grid-template-columns:minmax(0,1fr) minmax(310px,384px)}
+body.ts-xl .layout{grid-template-columns:minmax(0,1fr) minmax(340px,430px)}
+body.ts-g .layout > .panel{zoom:1.16}
+body.ts-xl .layout > .panel{zoom:1.3}
+body.ts-g .phase-bar{zoom:1.12}
+body.ts-xl .phase-bar{zoom:1.22}
+body.ts-g.panel-zu .layout,body.ts-xl.panel-zu .layout,body.ts-g.nur-ani .layout,body.ts-xl.nur-ani .layout{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){
+  body.ts-g .layout,body.ts-xl .layout{grid-template-columns:minmax(0,1fr)}
+  body.ts-g .layout > .panel,body.ts-xl .layout > .panel{zoom:1}
+}
+
 body.hell .chip{background:rgba(255,255,255,.92)}
 body.hell .overlay .nbtn{background:rgba(255,255,255,.94);color:var(--text)}
 body.hell .pvb{background:#cbd5e1}
@@ -571,6 +584,30 @@ body.export .exinfo{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14p
 body.export .exinfo b{font-size:17px;font-weight:700;overflow-wrap:anywhere}
 body.export .exinfo span{color:var(--muted);font-size:14px;white-space:nowrap}
 body.export .exfuss{display:block;grid-column:1/-1;padding:4px 12px;font-size:12px;color:var(--muted);background:var(--surface-2);border-top:1px solid var(--line)}
+/* ⚙ Ansicht, ⭐ Meine Einheiten, 💾 Meine Einstellungen (UI-Paket 24.12.2026) */
+.pop{position:fixed;z-index:90;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--surface);border:1.5px solid var(--nav);border-radius:8px;padding:12px 14px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;font-size:15px}
+.pop[hidden]{display:none}
+.pop h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}.pop h3 .btn{margin-left:auto}
+.pop .lblrow{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.pop .seg button{min-height:38px;font-size:14px}
+.pop .pop-note{font-size:13px;color:var(--muted);margin:0}
+.pop .pop-row{display:flex;gap:6px;align-items:center}
+.pop .pop-row input{flex:1;min-width:0;min-height:38px;font-size:15px;padding:0 10px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:5px}
+.pop .pop-row .btn{min-height:38px;font-size:14px}
+.pop .pop-list{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;list-style:none}
+.pop .pop-list li{display:flex;gap:5px}
+.pop .pop-list .lade{flex:1;justify-content:flex-start;text-align:left;min-height:40px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop .pop-list .weg{min-height:40px;min-width:40px}
+.pfav[aria-pressed="true"]{border-color:var(--c1);color:var(--c1)}
+.tr-fav{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.tr-favh{font-size:12px;font-weight:700;color:var(--c1);padding:4px 6px}
+.tr-fav .tr-lbl small{color:var(--muted);font-weight:500;margin-left:4px}
+.st-fav .tile{border-color:var(--c1)}
+.st-fav .tile small{color:var(--muted)}
+/* Einheiten-Leiste: automatisch nur bei zugeklapptem Menü, oder nie (⚙ Ansicht) */
+body.leiste-auto:not(.nav-zu) .phv .mbar .mtabs,body.leiste-nie .phv .mbar .mtabs{display:none}
+body.leiste-auto:not(.nav-zu) .phv .mbar:has(> .mat[hidden]),body.leiste-nie .phv .mbar:has(> .mat[hidden]){display:none}
+@media (max-width:900px){body.leiste-auto .phv .mbar .mtabs{display:flex}body.leiste-auto .phv .mbar:has(> .mat[hidden]){display:flex}}
 .toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:120;max-width:min(580px,calc(100vw - 32px));padding:9px 14px;border-radius:6px;background:#0e1114;color:#fff;border:1.5px solid var(--nav);font-size:13.5px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 
 /* Startseite je Fach/Klasse */
@@ -1203,7 +1240,7 @@ body.praes .lern.dock-plen{padding-top:42px}
 <noscript style="grid-column:1/-1"><div style="position:relative;z-index:200;margin:0;padding:24px 20px;background:#fff7d6;color:#1a1400;font:22px/1.5 system-ui,sans-serif;border-bottom:4px solid #b58900"><b>Diese Seite braucht JavaScript.</b> Du siehst gerade nur eine Vorschau. Öffne die Datei in einem Browser (Chrome, Safari, Firefox). iPhone/iPad: Falls das nicht geht, frag nach dem Link.</div></noscript>
 <header class="top">
   <button id="nav-tog" aria-expanded="true" title="Menü links ein-/ausklappen (Taste M)" aria-label="Menü ein- oder ausklappen">☰</button>
-  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.208</span></div>
+  <div class="brand">Visuali<b>sierungen</b><span class="ver" id="app-ver" title="Laufende Versionsnummer">v2.0.211</span></div>
   <div class="exinfo"><b id="ex-t"></b><span id="ex-k"></span><button class="btn" id="ex-ab" hidden>📄 Arbeitsblatt</button></div>
   <div class="faecher" role="group" aria-label="Fach">
     <button class="fach" data-fach="mathe" aria-pressed="false"><span aria-hidden="true">∑</span>Mathe</button>
@@ -1213,14 +1250,15 @@ body.praes .lern.dock-plen{padding-top:42px}
   <div class="klassen" role="group" aria-label="Klasse"><span class="t">Klasse</span></div>
   <div class="suche" role="search"><input id="suche" type="search" placeholder="⌕ Suchen" aria-label="Einheit suchen (Titel, Thema, Fachbegriff)" autocomplete="off"><div class="treffer" id="treffer" hidden></div></div>
   <span class="top-sep" aria-hidden="true"></span>
-  <button class="btn thema" id="thema" aria-pressed="false" title="Hell (Beamer) / Dunkel umschalten">☀️ <span class="kt">Beamer</span></button>
+  <button class="btn thema" id="thema" aria-pressed="false" title="Hell (für den Beamer) / Dunkel umschalten">☀️ <span class="kt">Hell</span></button>
   <button class="btn modus" id="modus" aria-pressed="false" title="Lehrkraft: mit Lösungen · Schüler: ohne Lösungen">👩‍🏫 <span class="kt">Lehrkraft</span></button>
   <button class="btn qr nurL" id="qr-btn" title="QR-Code & Link für Schüler-iPads anzeigen (ohne Lösungen)">📱 <span class="kt">QR</span></button>
   <button class="btn exp nurL" id="exp" title="Diese Einheit als Offline-Datei für Schüler speichern (ohne Lösungen)">📤 <span class="kt">Datei</span></button>
   <button class="btn" id="panel-tog" aria-expanded="true" title="Bedienfeld rechts ein-/ausklappen (Taste P)" aria-label="Bedienfeld rechts ein- oder ausklappen">◧</button>
+  <button class="btn ansicht" id="ansicht-btn" aria-expanded="false" aria-haspopup="dialog" title="Ansicht anpassen: Schriftgröße, Einheiten-Leiste, Start">⚙ <span class="kt">Ansicht</span></button>
   <button class="btn nurani" id="nur-ani" aria-pressed="false" title="Alle Bedienelemente verstecken – nur Animation (Taste H / Esc)">🎬 <span class="kt">Nur Animation</span></button>
   <button class="btn praes" id="praes" title="Kopfzeile und Menü ausblenden (Esc: zurück)">⛶ <span class="kt">Präsentation</span></button>
-  <button class="btn beamer nurL" id="beamer-btn" aria-pressed="false" title="Beamer-Fenster öffnen (Dual-Screen)">🖥️ <span class="kt">Beamer</span></button>
+  <button class="btn beamer nurL" id="beamer-btn" aria-pressed="false" title="Zweites Fenster für den Beamer öffnen (Dual-Screen)">🖥️ <span class="kt">2. Bildschirm</span></button>
 </header>
 <div class="qrm" id="qrm" hidden role="dialog" aria-modal="true" aria-labelledby="qrm-t">
   <div class="qrd">
@@ -1231,6 +1269,8 @@ body.praes .lern.dock-plen{padding-top:42px}
     <div class="qract"><button class="btn primary" id="qrm-copy">📋 Link kopieren</button><button class="btn" id="qrm-copy-sch" hidden>🧑‍🎓 ?schueler kopieren</button><a class="btn" id="qrm-open" target="_blank" rel="noopener">↗ Im Browser öffnen</a></div>
   </div>
 </div>
+<div class="pop" id="ansicht-pop" hidden role="dialog" aria-label="Ansicht anpassen"></div>
+<div class="pop" id="mein-pop" hidden role="dialog" aria-label="Meine Einstellungen"></div>
 <button class="btn" id="praes-x" title="Bedienung wieder einblenden (Esc)">☰ Menü</button>
 <button class="btn" id="panel-reopen" title="Bedienfeld rechts wieder einblenden (Taste P)">⇤ Steuerung</button>
 <nav class="side" aria-label="Themen"></nav>
@@ -1244,6 +1284,9 @@ body.praes .lern.dock-plen{padding-top:42px}
   <span class="psep" aria-hidden="true"></span>
   <button class="pmini" data-phase="kno" title="Knobelaufgabe">🔥 <span class="pt">Knobel</span></button>
   <button class="pmini" data-phase="fehl" title="Typische Fehler">⚠️ <span class="pt">Fehler</span></button>
+  <span class="psep nurL" aria-hidden="true"></span>
+  <button class="pmini nurL pfav" id="fav-btn" aria-pressed="false" hidden title="Zu ⭐ Meine Einheiten hinzufügen">☆ <span class="pt">Merken</span></button>
+  <button class="pmini nurL" id="mein-btn" hidden aria-haspopup="dialog" title="Eigene Einstellungen dieser Animation speichern und laden">💾 <span class="pt">Meine</span></button>
   <button class="pmini pbuch" id="phase-buch" hidden title="Direkt zum Buch-Board"></button>
   <button class="pmini nurL" id="phase-druck" title="Arbeitsblatt drucken / PDF">🖨</button>
 </div>
@@ -1547,7 +1590,7 @@ body.praes .lern.dock-plen{padding-top:42px}
 
 <script>
 "use strict";
-const EXPORT = {"id": "ma-10-koerper-pyramide", "titel": "Pyramide", "fach": "mathe", "klasse": 10, "stand": "24.12.2026", "version": "v2.0.208", "physik": null, "abPdf": "./ma-10-koerper-pyramide-ab.pdf"};
+const EXPORT = {"id": "ma-10-koerper-pyramide", "titel": "Pyramide", "fach": "mathe", "klasse": 10, "stand": "24.12.2026", "version": "v2.0.211", "physik": null, "abPdf": "./ma-10-koerper-pyramide-ab.pdf"};
 const EXPORT_KIT = "";
 /* Export-Modus (Schülerdatei): fest Schülermodus, genau eine Einheit, keine Navigation */
 if (EXPORT) document.body.classList.add("export", "schueler");
@@ -1974,7 +2017,7 @@ MODS.brueche = (() => {
       }
     } else {
       const avH = Math.max(80, H - sf.top - sf.bottom - 20);
-      const bw = Math.min(W - 2 * pad, 900), gap = 10, bh = Math.min(80, (avH - (k - 1) * gap) / k * 0.72);
+      const bw = Math.min(W - 2 * pad, 900), gap = 10, bh = Math.min(k === 1 ? 150 : 110, (avH - (k - 1) * gap) / k * 0.72);
       const x0 = (W - bw) / 2, total = k * bh + (k - 1) * (gap + bh * 0.39);
       let y = sf.top + 10 + (avH - total) / 2;
       for (let w = 0; w < k; w++){
@@ -1984,7 +2027,7 @@ MODS.brueche = (() => {
           ctx.strokeStyle = K.bg; ctx.lineWidth = 3; ctx.strokeRect(x0 + j * bw / n, y, bw / n, bh);
         }
         ctx.strokeStyle = K.muted; ctx.lineWidth = 2; ctx.strokeRect(x0, y, bw, bh);
-        tag(ctx, `${filled}/${n}`, x0 + bw, y + bh + 4, filled ? K.accent : K.muted, { size: clamp(bh * .3, 14, 18), align: "right", base: "top", bg: false, placer: pl });
+        tag(ctx, `${filled}/${n}`, x0 + bw, y + bh + 4, filled ? K.accent : K.muted, { size: clamp(bh * .22, 14, 26), align: "right", base: "top", bg: false, placer: pl });
         y += bh + gap + bh * 0.39;
       }
     }
@@ -4448,7 +4491,7 @@ const hashOf = () => { const e = katById(ST.id);
   const m = MODS[e.id], sub = m && m.sub ? m.sub() : null, i = idVon(e.id, ST.kl, sub);
   if (i) return "#" + i;
   return "#/" + e.fach + "/" + ST.kl + "/" + e.slug + (sub ? "/" + sub : ""); };
-const setHash = () => { if (EXPORT) return; const sch = (window.MODUS && MODUS.fest && !/[?&]schueler\b/.test(location.search)) || /[?&]schueler\b/.test(location.hash); const base = hashOf(), h = base + (sch ? "?schueler" : ""); if (!sch) try { localStorage.setItem("vis-last", base.startsWith("#/") ? "" : base.slice(1)); } catch (_) {} if (location.hash !== h) try { history.replaceState(null, "", h); } catch (_) {} };
+const setHash = () => { if (EXPORT) return; const sch = (window.MODUS && MODUS.fest && !/[?&]schueler\b/.test(location.search)) || /[?&]schueler\b/.test(location.hash); const base = hashOf(), h = base + (sch ? "?schueler" : ""); if (!sch) try { localStorage.setItem("vis-last", base.startsWith("#/") ? "" : base.slice(1)); } catch (_) {} if (location.hash !== h) try { history.replaceState(null, "", h); } catch (_) {} if (window.MEIN) MEIN.sync(); };
 
 function renderTop(){
   $$(".fach").forEach(b => b.setAttribute("aria-pressed", b.dataset.fach === ST.fach ? "true" : "false"));
@@ -4470,6 +4513,7 @@ function renderNav(){
     `<button class="nact" data-tr-all="1" title="Alle Ordner auf-/zuklappen">⊞</button>` +
     `<button class="nact" data-auto-zu="1" aria-pressed="${autoZu}" title="Menü nach Auswahl automatisch schließen">Auto-Zu</button>` +
     `</div>`;
+  h += window.MEIN ? MEIN.navHtml() : "";
   if (!ks.length || !ks.some(k => proKlasse(ST.fach, k).length)) h += `<div class="nleer">Noch keine Themen.</div>`;
   ks.forEach((k, idx) => {
     const L = proKlasse(ST.fach, k); if (!L.length) return;
@@ -4526,6 +4570,7 @@ function renderStart(){
   if (!imFach(ST.fach).length){
     v.innerHTML = h + `<div class="leer"><b>In Vorbereitung.</b><br>Hier erscheinen die Visualisierungen für ${esc(FAECHER[ST.fach])}, sobald die ersten fertig sind.</div>`; return; }
   h += `<p class="st-sub">Thema antippen zum Öffnen – oder links im Themenbaum direkt eine Einzelanimation wählen.</p>`;
+  h += window.MEIN ? MEIN.startHtml() : "";
   ks.forEach(k => {
     const L = proKlasse(ST.fach, k); if (!L.length) return;
     const knoten = baueKnoten(L, k);
@@ -4605,7 +4650,7 @@ function route(){
   if (window.MODUS && MODUS.syncUrl) MODUS.syncUrl();
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, "").replace(/\?.*$/, "")), p = h.split("/").filter(Boolean);
   if (!p.length){
-    let last = ""; try { last = localStorage.getItem("vis-last") || ""; } catch (_) {}
+    let last = ""; try { last = localStorage.getItem("vis-last") || ""; if (JSON.parse(localStorage.getItem("vis-ansicht") || "{}").start === "uebersicht") last = ""; } catch (_) {}
     if (last && IDS[last]){ const x = IDS[last]; return go(katById(x.e).fach, ST.filt, x.e, x.kl, x.sub); }
     return go(ST.fach, ST.filt, "start");
   }
@@ -4664,14 +4709,14 @@ $("nav.side").addEventListener("click", ev => {
   }
   if (b.dataset.home){ go(ST.fach, ST.filt, "start"); b.blur(); return; }
   if (b.dataset.view){
-    go(ST.fach, ST.filt, b.dataset.view, +b.dataset.kl, b.dataset.sub || null);
+    go(ST.fach, b.dataset.fav && ST.filt ? +b.dataset.kl : ST.filt, b.dataset.view, +b.dataset.kl, b.dataset.sub || null);
     if (autoZu) setNavZu(true);
     b.blur();
   }
 });
 $("#v-start").addEventListener("click", ev => {
   const b = ev.target.closest("[data-view]"); if (!b) return;
-  go(ST.fach, ST.filt, b.dataset.view, +b.dataset.kl, b.dataset.sub || null);
+  go(ST.fach, b.dataset.fav && ST.filt ? +b.dataset.kl : ST.filt, b.dataset.view, +b.dataset.kl, b.dataset.sub || null);
   if (autoZu) setNavZu(true);
   b.blur();
 });
@@ -4800,11 +4845,12 @@ MODS.start = {};
 window.THEMA = (() => {
   const knopf = $("#thema");
   let hell = false; try { hell = localStorage.getItem("vis-thema") === "hell"; } catch (_) {}
-  const frame = f => { try { f.contentDocument.body.classList.toggle("hell", hell); } catch (_) {} };
+  const frame = f => { try { const b = f.contentDocument.body; b.classList.toggle("hell", hell);
+    ["ts-g", "ts-xl"].forEach(c => b.classList.toggle(c, document.body.classList.contains(c))); } catch (_) {} };
   const set = v => {
     hell = !!v; document.body.classList.toggle("hell", hell);
     if (knopf){
-      knopf.innerHTML = hell ? "🌙 <span class=\"kt\">Dunkel</span>" : "☀️ <span class=\"kt\">Beamer</span>";
+      knopf.innerHTML = hell ? "🌙 <span class=\"kt\">Dunkel</span>" : "☀️ <span class=\"kt\">Hell</span>";
       knopf.setAttribute("aria-pressed", hell ? "true" : "false");
     }
     try { localStorage.setItem("vis-thema", hell ? "hell" : "dunkel"); } catch (_) {}
@@ -4879,7 +4925,131 @@ document.addEventListener("keydown", e => {
   if (current !== "schriftlich" && current !== "elektromotor" && e.target.closest && e.target.closest("button,summary") && (e.key === " " || e.key === "Enter")) return;
   m.key(e);
 });
+/* ================= ⚙ Ansicht · ⭐ Meine Einheiten · 💾 Meine Einstellungen (UI-Paket 24.12.2026) =================
+   Alles nur im Browser der Lehrkraft (localStorage), nichts im Repo, nichts im Beamer-Fenster. */
+const POP = (() => {
+  let offen = null;
+  const zu = () => { if (!offen) return; offen.pop.hidden = true; offen.btn.setAttribute("aria-expanded", "false"); offen = null; };
+  const auf = (btn, pop, render) => {
+    if (offen && offen.pop === pop){ zu(); return; }
+    zu(); render(); pop.hidden = false; btn.setAttribute("aria-expanded", "true"); offen = { btn, pop };
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    pop.style.top = Math.min(r.bottom + 6, innerHeight - 120) + "px";
+  };
+  document.addEventListener("pointerdown", e => { if (offen && !offen.pop.contains(e.target) && !offen.btn.contains(e.target)) zu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && offen){ zu(); e.stopPropagation(); } }, true);
+  return { auf, zu, offen: () => offen };
+})();
+const lsJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+window.ANSICHT = (() => {
+  const btn = $("#ansicht-btn"), pop = $("#ansicht-pop");
+  const o = Object.assign({ leiste: "auto", start: "letzte" }, lsJson("vis-ansicht", {}));
+  const anwenden = () => {
+    document.body.classList.toggle("leiste-auto", o.leiste === "auto");
+    document.body.classList.toggle("leiste-nie", o.leiste === "nie");
+  };
+  const seg = (name, wert, opts) => `<div><div class="lblrow">${name}</div><div class="seg">` +
+    opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(wert)}">${t}</button>`).join("") + `</div></div>`;
+  const ts = () => (window.BOARD_UI && BOARD_UI.ts) ? BOARD_UI.ts() : 0;
+  const render = () => {
+    pop.innerHTML = `<h3>⚙ Ansicht <button class="btn" type="button" data-x="1" aria-label="Schließen">✕</button></h3>` +
+      `<div data-k="ts">${seg("Schriftgröße (auch im Bedienfeld)", ts(), [[0, "Normal"], [1, "Groß"], [2, "Sehr groß"]])}</div>` +
+      `<div data-k="thema">${seg("Farben", window.THEMA && THEMA.hell() ? "hell" : "dunkel", [["dunkel", "🌙 Dunkel"], ["hell", "☀️ Hell"]])}</div>` +
+      `<div data-k="leiste">${seg("Einheiten-Leiste über der Animation", o.leiste, [["auto", "Automatisch"], ["immer", "Immer"], ["nie", "Nie"]])}</div>` +
+      `<p class="pop-note">Automatisch: nur sichtbar, wenn das Menü links zu ist.</p>` +
+      `<div data-k="start">${seg("Beim Öffnen", o.start, [["letzte", "Letzte Einheit"], ["uebersicht", "Übersicht"]])}</div>` +
+      `<div class="pop-row"><button class="btn" type="button" data-reset="1">↺ Alles zurücksetzen</button></div>` +
+      `<p class="pop-note">Gespeichert nur in diesem Browser.</p>`;
+  };
+  pop.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.x){ POP.zu(); return; }
+    if (b.dataset.reset){
+      o.leiste = "auto"; o.start = "letzte"; lsSet("vis-ansicht", o); anwenden();
+      if (window.BOARD_UI && BOARD_UI.setTs) BOARD_UI.setTs(0);
+      if (window.THEMA) THEMA.set(false);
+      render(); return;
+    }
+    const k = b.closest("[data-k]") && b.closest("[data-k]").dataset.k, v = b.dataset.v; if (!k || v == null) return;
+    if (k === "ts"){ if (window.BOARD_UI && BOARD_UI.setTs) BOARD_UI.setTs(+v); }
+    else if (k === "thema"){ if (window.THEMA) THEMA.set(v === "hell"); }
+    else { o[k] = v; lsSet("vis-ansicht", o); anwenden(); requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); }
+    render();
+  });
+  if (btn && !EXPORT) btn.addEventListener("click", () => POP.auf(btn, pop, render));
+  if (btn && EXPORT) btn.hidden = true;
+  anwenden();
+  return { o, render };
+})();
+window.MEIN = (() => {
+  const favBtn = $("#fav-btn"), meinBtn = $("#mein-btn"), pop = $("#mein-pop");
+  let favs = lsJson("vis-fav", []); if (!Array.isArray(favs)) favs = [];
+  const curId = () => { if (typeof ST === "undefined" || ST.id === "start") return null; const h = hashOf(); return h.startsWith("#/") ? null : h.slice(1); };
+  const titel = i => { const x = IDS[i]; if (!x) return i; const e = katById(x.e); if (!e) return i;
+    const sb = x.sub && e.subs ? e.subs.find(q => q.id === x.sub) : null; return sb ? sb.titel : e.nav; };
+  const kurz = i => { const x = IDS[i], e = x && katById(x.e); return e ? ({ mathe: "Ma", physik: "Ph", informatik: "In" }[e.fach] || "") + " " + x.kl : ""; };
+  const leaf = (i, cls) => { const x = IDS[i];
+    return `<button class="${cls}" data-fav="1" data-view="${esc(x.e)}" data-kl="${x.kl}"${x.sub ? ` data-sub="${esc(x.sub)}"` : ""} title="${esc(titel(i))}">`; };
+  const navHtml = () => { const L = favs.filter(i => IDS[i]); if (!L.length || EXPORT) return "";
+    return `<div class="tr-fav nurL"><div class="tr-favh">⭐ Meine Einheiten</div>` +
+      L.map(i => leaf(i, "tr-leaf tr-solo") + `<span class="ic">⭐</span><span class="tr-lbl">${esc(titel(i))}<small>${esc(kurz(i))}</small></span></button>`).join("") + `</div>`; };
+  const startHtml = () => { const L = favs.filter(i => IDS[i]); if (!L.length || EXPORT) return "";
+    return `<div class="st-fav nurL"><div class="st-kl">⭐ Meine Einheiten</div><div class="tiles">` +
+      L.map(i => leaf(i, "tile") + `<span class="ic">⭐</span><span>${esc(titel(i))}<small>${esc(kurz(i))}</small></span></button>`).join("") + `</div></div>`; };
+  /* 💾: nur für Animationen im Rahmen (iframe mit __visGetState/__visSetState) */
+  const frame = () => { if (typeof ST === "undefined") return null; const sec = document.getElementById("v-" + ST.id), fr = sec && sec.querySelector("iframe");
+    try { return fr && fr.contentWindow && typeof fr.contentWindow.__visGetState === "function" ? fr : null; } catch (_) { return null; } };
+  const alle = () => { const m = lsJson("vis-mein", {}); return m && typeof m === "object" ? m : {}; };
+  const liste = i => (alle()[i] || []).filter(x => x && x.n && x.s);
+  const sync = () => {
+    const i = curId();
+    if (favBtn){ const on = !!i && favs.includes(i);
+      favBtn.hidden = !i || !!EXPORT; favBtn.setAttribute("aria-pressed", String(on));
+      favBtn.innerHTML = (on ? "⭐" : "☆") + ` <span class="pt">${on ? "Gemerkt" : "Merken"}</span>`;
+      favBtn.title = on ? "Aus ⭐ Meine Einheiten entfernen" : "Zu ⭐ Meine Einheiten hinzufügen"; }
+    if (meinBtn){ const n = i ? liste(i).length : 0;
+      meinBtn.hidden = !i || !!EXPORT || !frame();
+      meinBtn.innerHTML = `💾 <span class="pt">Meine${n ? " (" + n + ")" : ""}</span>`; }
+    const po = POP.offen(); if (po && po.pop === pop && (!i || !frame())) POP.zu();
+  };
+  const toggleFav = () => { const i = curId(); if (!i) return;
+    favs = favs.includes(i) ? favs.filter(x => x !== i) : favs.concat(i); lsSet("vis-fav", favs);
+    sync(); renderNav(); if (ST.id === "start") renderStart(); };
+  const render = () => {
+    const i = curId(), L = i ? liste(i) : [], buch = i ? (() => { const x = IDS[i]; return buchVon(x.e, x.kl, x.sub); })() : null;
+    const vorschlag = buch ? "📖 " + String(buch).replace(/^[^,]*,\s*/, "") : "Einstellung " + (L.length + 1);
+    pop.innerHTML = `<h3>💾 Meine Einstellungen <button class="btn" type="button" data-x="1" aria-label="Schließen">✕</button></h3>` +
+      `<p class="pop-note">Regler und Schalter dieser Animation merken. Später mit 1 Klick laden.</p>` +
+      (L.length ? `<ul class="pop-list">` + L.map((x, k) => `<li><button class="btn lade" type="button" data-lade="${k}" title="Laden">▶ ${esc(x.n)}</button><button class="btn weg" type="button" data-weg="${k}" aria-label="${esc(x.n)} löschen" title="Löschen">✕</button></li>`).join("") + `</ul>`
+        : `<p class="pop-note"><b>Noch nichts gespeichert.</b></p>`) +
+      `<div class="pop-row"><input id="mein-name" type="text" maxlength="40" value="${esc(vorschlag)}" aria-label="Name der Einstellung"><button class="btn primary" type="button" data-neu="1">＋ Speichern</button></div>`;
+  };
+  const speichern = () => { const i = curId(), fr = frame(); if (!i || !fr) return;
+    let st; try { st = fr.contentWindow.__visGetState(); } catch (_) { return; }
+    if (!st) return; delete st.werteZu;
+    const name = (($("#mein-name") || {}).value || "").trim() || "Einstellung";
+    const m = alle(), L = (m[i] || []).filter(x => x.n !== name); L.push({ n: name, s: st }); m[i] = L.slice(-12); lsSet("vis-mein", m);
+    render(); sync(); };
+  const laden = k => { const i = curId(), fr = frame(), x = i && liste(i)[k]; if (!x || !fr) return;
+    try { fr.contentWindow.__visSetState(x.s); if (typeof fr.contentWindow._emitFrameState === "function") fr.contentWindow._emitFrameState(); } catch (_) {}
+    POP.zu(); };
+  const loeschen = k => { const i = curId(); if (!i) return; const m = alle(), L = (m[i] || []).filter(x => x && x.n && x.s); L.splice(k, 1);
+    if (L.length) m[i] = L; else delete m[i]; lsSet("vis-mein", m); render(); sync(); };
+  pop.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.x) POP.zu(); else if (b.dataset.neu) speichern(); else if (b.dataset.lade != null) laden(+b.dataset.lade); else if (b.dataset.weg != null) loeschen(+b.dataset.weg); });
+  pop.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "mein-name"){ e.preventDefault(); speichern(); } });
+  if (favBtn) favBtn.addEventListener("click", () => { toggleFav(); favBtn.blur(); });
+  if (meinBtn) meinBtn.addEventListener("click", () => POP.auf(meinBtn, pop, render));
+  /* Nach dem Laden einer Animation (iframe) Knopf 💾 aktualisieren */
+  document.addEventListener("load", e => { if (e.target && e.target.tagName === "IFRAME") setTimeout(sync, 0); }, true);
+  return { sync, navHtml, startHtml, favs: () => favs.slice() };
+})();
 route();
+/* Handy / iPad hochkant: Menü links zu, damit die Animation sofort sichtbar ist */
+if (!EXPORT && ST.id !== "start" && window.matchMedia && matchMedia("(max-width: 900px)").matches) setNavZu(true);
+if (!EXPORT) MEIN.sync();
 if (EXPORT){
   document.title = EXPORT.titel + " · Klasse " + EXPORT.klasse;
   $("#ex-t").textContent = EXPORT.titel; $("#ex-k").textContent = "Klasse " + EXPORT.klasse + " · 🧑‍🎓 Schülerversion";
