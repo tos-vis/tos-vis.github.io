@@ -220,47 +220,47 @@ LERN["brueche"] = (() => {
 
 6: {
   plenum: [
-    { typ: "Unechter Bruch", q: "Schreibe 7/4 als gemischte Zahl.", fig: kreis(7, 4),
+    { typ: "Unechter Bruch", starter: "Das sind ___ Ganze und ___ Viertel.", q: "<b>Schreibe</b> 7/4 als gemischte Zahl.", fig: kreis(7, 4),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='kreis']"], { "#br-z": 7, "#br-n": 4 }) },
-    { typ: "Erweitern", q: `Erweitere ${fr(1, 2)} mit 3.`, fig: bal(1, 2),
+    { typ: "Erweitern", starter: "Ich rechne Zähler und Nenner mal ___.", q: `<b>Erweitere</b> ${fr(1, 2)} mit 3.`, fig: bal(1, 2),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 3, "#br-n": 6 }) },
-    { typ: "Kürzen", q: `Kürze ${fr(8, 12)} so weit wie möglich.`, fig: bal(8, 12),
+    { typ: "Kürzen", starter: "Ich teile Zähler und Nenner durch ___.", q: `<b>Kürze</b> ${fr(8, 12)} so weit wie möglich.`, fig: bal(8, 12),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 8, "#br-n": 12 }) },
-    { typ: "Brüche ordnen", q: `Welcher Bruch ist größer: ${fr(2, 3)} oder ${fr(3, 4)}?`,
+    { typ: "Brüche ordnen", starter: "Der gemeinsame Nenner ist ___.", q: `Welcher Bruch ist größer: ${fr(2, 3)} oder ${fr(3, 4)}?`,
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='bruch']", "#br-form [data-v='balken']"], { "#br-z": 3, "#br-n": 4 }) },
-    { typ: "Addieren, gleichnamig", q: `Berechne ${fr(2, 7)} + ${fr(3, 7)}.`, fig: bal2(2, 7, 3, 7),
+    { typ: "Addieren, gleichnamig", starter: "Der Nenner bleibt ___, die Zähler ___.", q: `<b>Berechne</b> ${fr(2, 7)} + ${fr(3, 7)}.`, fig: bal2(2, 7, 3, 7),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='add']", "#br-pm [data-v='plus']"], { "#br-z": 2, "#br-n": 7, "#br-z2": 3, "#br-n2": 7 }) },
-    { typ: "Addieren, ungleichnamig", q: `Berechne ${fr(1, 2)} + ${fr(1, 3)}.`, fig: bal2(1, 2, 1, 3),
+    { typ: "Addieren, ungleichnamig", starter: "Der gemeinsame Nenner ist ___, weil ___.", q: `<b>Berechne</b> ${fr(1, 2)} + ${fr(1, 3)}.`, fig: bal2(1, 2, 1, 3),
       steps: [],
       a: "", zeige: ZG(["#br-op [data-v='add']", "#br-pm [data-v='plus']"], { "#br-z": 1, "#br-n": 2, "#br-z2": 1, "#br-n2": 3 }) }
   ],
   aufgaben: {
     leicht: [
-      { q: `Schreibe ${fr(11, 4)} als gemischte Zahl.`, tipp: "Wie oft passt 4 in 11?", a: "" },
-      { q: `Erweitere ${fr(2, 3)} mit 4.`, tipp: "Zähler und Nenner mal 4.", a: "" },
-      { q: `Kürze ${fr(6, 9)}.`, tipp: "Durch welche Zahl sind 6 und 9 teilbar?", a: "" }
+      { q: `<b>Schreibe</b> ${fr(11, 4)} als gemischte Zahl.`, tipp: "Wie oft passt 4 in 11?", wortHilfe: "gemischte Zahl = Ganze plus Bruch", a: "" },
+      { q: `<b>Erweitere</b> ${fr(2, 3)} mit 4.`, tipp: "Zähler und Nenner mal 4.", wortHilfe: "erweitern = feiner einteilen", a: "" },
+      { q: `<b>Kürze</b> ${fr(6, 9)}.`, tipp: "Durch welche Zahl sind 6 und 9 teilbar?", wortHilfe: "kürzen = gröber einteilen", a: "" }
     ],
     mittel: [
-      { q: `Ordne der Größe nach: ${fr(3, 4)}, ${fr(5, 8)}, ${fr(1, 2)}, ${fr(7, 8)}.`, tipp: "Gemeinsamer Nenner 8.", a: "" },
+      { q: `<b>Ordne</b> der Größe nach: ${fr(3, 4)}, ${fr(5, 8)}, ${fr(1, 2)}, ${fr(7, 8)}.`, tipp: "Gemeinsamer Nenner 8.", wortHilfe: "ordnen = von klein nach groß", a: "" },
       { q: `Lena trinkt ${fr(1, 2)} l Saft, Tom ${fr(1, 4)} l. Wie viel trinken sie zusammen?`, tipp: `${fr(1, 2)} = ${fr(2, 4)}`, a: "" },
-      { q: `Berechne ${fr(7, 8)} − ${fr(1, 4)} und 1 − ${fr(3, 5)}.`, tipp: "Erst gleichnamig machen. 1 = 5/5.", a: "" }
+      { q: `<b>Berechne</b> ${fr(7, 8)} − ${fr(1, 4)} und 1 − ${fr(3, 5)}.`, tipp: "Erst gleichnamig machen. 1 = 5/5.", wortHilfe: "gleichnamig = gleicher Nenner", a: "" }
     ],
     schwer: [
-      { q: `Paul rechnet ${fr(3, 4)} − ${fr(1, 2)} = ${fr(2, 2)} = 1. Finde den Fehler und rechne richtig.`, tipp: "Beim Subtrahieren bleibt der Nenner gleich.", a: "" },
-      { q: `${fr(18, 30)} wurde zu ${fr(3, 5)} gekürzt. Durch welche Zahl? Kann man ${fr(3, 5)} weiter kürzen?`, tipp: "Teile 18 durch 3.", a: "" },
+      { q: `Paul rechnet ${fr(3, 4)} − ${fr(1, 2)} = ${fr(2, 2)} = 1. <b>Finde</b> den Fehler und rechne richtig.`, tipp: "Beim Subtrahieren bleibt der Nenner gleich.", a: "" },
+      { q: `${fr(18, 30)} ergibt gekürzt ${fr(3, 5)}. Durch welche Zahl? Kann man ${fr(3, 5)} weiter kürzen?`, tipp: "Teile 18 durch 3.", a: "" },
       { q: `Im Beet wachsen auf ${fr(2, 5)} Tomaten und auf ${fr(1, 3)} Salat. Welcher Teil bleibt frei?`, tipp: "Gemeinsamer Nenner 15.", a: "" }
     ]
   },
-  knobel: { q: `Ein Bruch mit dem Nenner 12 liegt zwischen ${fr(1, 3)} und ${fr(1, 2)} und lässt sich nicht kürzen. Wie viel fehlt ihm bis ${fr(3, 4)}?`, tipp: "Erweitere 1/3 und 1/2 auf Zwölftel.",
+  knobel: { q: `Ein Bruch hat den Nenner 12. Er liegt zwischen ${fr(1, 3)} und ${fr(1, 2)}. Man kann ihn nicht kürzen. Wie viel fehlt ihm bis ${fr(3, 4)}?`, tipp: "Erweitere 1/3 und 1/2 auf Zwölftel.",
     steps: [],
     a: "" },
-  heft: { title: "Erweitern und Kürzen",
-    text: `<p><span class="mk">Erweitern</span>: Zähler und Nenner mit derselben Zahl multiplizieren. <span class="mk">Kürzen</span>: durch dieselbe Zahl dividieren. Der Wert bleibt gleich.</p><p>Ordnen und Rechnen: erst <span class="mk">gleichnamig</span> machen, also auf einen gemeinsamen Nenner erweitern.</p><p>Gleichnamig: Zähler addieren, Nenner bleibt. ${fr(2, 7)} + ${fr(3, 7)} = ${fr(5, 7)}.</p>`,
+  heft: { auftrag: "👤 Allein · 📐 Zeichnen · 📒 Heft · ⏱ 8 Min", title: "Erweitern und Kürzen",
+    text: `<p><span class="mk">Erweitern</span>: Zähler und Nenner mit derselben Zahl multiplizieren. <span class="mk">Kürzen</span>: durch dieselbe Zahl dividieren. Der Wert bleibt gleich.</p><p>Ordnen und Rechnen: erst <span class="mk">gleichnamig</span> machen.<br>Dazu auf einen gemeinsamen Nenner erweitern.</p><p>Gleichnamig: Zähler addieren, Nenner bleibt. ${fr(2, 7)} + ${fr(3, 7)} = ${fr(5, 7)}.</p>`,
     svg: heft6,
     tip: "Gemischte Zahl: 1 3/4 = 7/4 (1 Ganzes = 4/4)." },
   fehler: [
@@ -335,59 +335,59 @@ LERN["brueche"] = (() => {
 LERN["flaechen"] = { kl: {
 6: {
   plenum: [
-    { typ: `Rechteck: A und u`, q: `Ein Rechteck ist a = 8 cm lang und b = 5 cm breit. Berechne Flächeninhalt und Umfang.`,
+    { typ: `Rechteck: A und u`, starter: "Für A rechne ich ___ mal ___.", q: `Ein Rechteck ist a = 8 cm lang und b = 5 cm breit. <b>Berechne</b> Flächeninhalt und Umfang.`,
       fig: svgW("0 0 220 130", `<rect x="30" y="25" width="140" height="80" fill="#dbeafe" stroke="${INK}" stroke-width="3"/><text x="94" y="20" fill="${BLU}">a = 8 cm</text><text x="176" y="70" fill="${RED}">b = 5 cm</text>`),
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 8, "#fl-in2": 5, "#fl-unit": "cm" }) },
-    { typ: `Quadrat`, q: `Ein Quadrat hat die Seitenlänge a = 6 cm. Berechne Flächeninhalt und Umfang.`,
+    { typ: `Quadrat`, starter: "Beim Quadrat sind alle Seiten ___.", q: `Ein Quadrat hat die Seitenlänge a = 6 cm. <b>Berechne</b> Flächeninhalt und Umfang.`,
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 6, "#fl-in2": 6, "#fl-unit": "cm" }) },
-    { typ: `Einheiten umrechnen`, q: `Rechne um: 3,5 m² in dm² und 4 500 cm² in dm².`,
+    { typ: `Einheiten umrechnen`, starter: "Die Umrechnungszahl ist ___.", q: `<b>Rechne</b> um: 3,5 m² in dm² und 4 500 cm² in dm².`,
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 3.5, "#fl-in2": 1, "#fl-unit": "m" }) },
-    { typ: `Seite gesucht`, q: `Ein Rechteck hat den Flächeninhalt A = 72 m² und die Länge a = 9 m. Wie breit ist es?`,
+    { typ: `Seite gesucht`, starter: "Für b teile ich ___ durch ___.", q: `Ein Rechteck hat den Flächeninhalt A = 72 m² und die Länge a = 9 m. Wie breit ist es?`,
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "Aa", "#fl-in1": 72, "#fl-in2": 9, "#fl-unit": "m" }) },
-    { typ: `Umfang und Seite gegeben`, q: `Ein Rechteck hat den Umfang u = 30 cm und die Länge a = 9 cm. Berechne b und A.`,
+    { typ: `Umfang und Seite gegeben`, starter: "Zuerst ziehe ich ___ ab.", q: `Ein Rechteck hat den Umfang u = 30 cm und die Länge a = 9 cm. <b>Berechne</b> b und A.`,
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ua", "#fl-in1": 30, "#fl-in2": 9, "#fl-unit": "cm" }) },
-    { typ: `Verschiedene Einheiten`, q: `Ein Rechteck ist 2 m lang und 50 cm breit. Berechne den Flächeninhalt in m².`,
+    { typ: `Verschiedene Einheiten`, starter: "Beide Maße brauchen dieselbe ___.", q: `Ein Rechteck ist 2 m lang und 50 cm breit. <b>Berechne</b> den Flächeninhalt in m².`,
       steps: [],
       a: "",
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 2, "#fl-in2": 0.5, "#fl-unit": "m" }) },
   ],
   aufgaben: {
     leicht: [
-      { q: `Ein Rechteck ist 12 cm lang und 5 cm breit. Berechne den Flächeninhalt.`, tipp: `A = a · b`, a: "" },
-      { q: `Ein Quadrat hat die Seitenlänge 9 m. Berechne den Umfang.`, tipp: `Alle vier Seiten sind gleich lang.`, a: "" },
-      { q: `Rechne um: 4 m² in dm².`, tipp: `Umrechnungszahl 100.`, a: "" },
+      { q: `Ein Rechteck ist 12 cm lang und 5 cm breit. <b>Berechne</b> den Flächeninhalt.`, tipp: `A = a · b`, wortHilfe: "Flächeninhalt = Größe der Fläche", a: "" },
+      { q: `Ein Quadrat hat die Seitenlänge 9 m. <b>Berechne</b> den Umfang.`, tipp: `Alle vier Seiten sind gleich lang.`, wortHilfe: "Umfang = Länge vom Rand", a: "" },
+      { q: `<b>Rechne</b> um: 4 m² in dm².`, tipp: `Umrechnungszahl 100.`, wortHilfe: "umrechnen = andere Einheit nehmen", a: "" },
     ],
     mittel: [
-      { q: `Ein Rechteck hat u = 28 cm und a = 9 cm. Berechne b und A.`, tipp: `Erst 2 · a vom Umfang abziehen.`, a: "" },
-      { q: `Ein Zimmer ist 4 m lang und 3,5 m breit. Laminat kostet 12 € je m². Was kostet der Boden?`, tipp: `Erst die Fläche, dann den Preis.`, a: "" },
-      { q: `Eine Weide ist 80 m lang und 50 m breit. Gib die Fläche in m², a und ha an.`, tipp: `1 a = 100 m², 1 ha = 100 a.`, a: "" },
+      { q: `Ein Rechteck hat u = 28 cm und a = 9 cm. <b>Berechne</b> b und A.`, tipp: `Erst 2 · a vom Umfang abziehen.`, a: "" },
+      { q: `Ein Zimmer ist 4 m lang und 3,5 m breit. Laminat kostet 12 € je m². Was kostet der Boden?`, tipp: `Erst die Fläche, dann den Preis.`, wortHilfe: "je m² = für jeden Quadratmeter", a: "" },
+      { q: `Eine Weide ist 80 m lang und 50 m breit. <b>Gib</b> die Fläche in m², a und ha an.`, tipp: `1 a = 100 m², 1 ha = 100 a.`, wortHilfe: "a = Ar, ha = Hektar", a: "" },
     ],
     schwer: [
-      { q: `Fehler finden: Ein Rechteck ist 3 m lang und 40 cm breit. Tom rechnet 3 · 40 = 120 m². Was stimmt nicht?`, tipp: `Stehen beide Maße in derselben Einheit?`, a: "" },
-      { q: `Ein Rechteck hat u = 20 cm und A = 24 cm². Finde die ganzzahligen Seiten.`, tipp: `a + b = 10. Probiere Paare.`, a: "" },
-      { q: `Beide Seiten eines Rechtecks werden verdoppelt. Wie ändern sich Umfang und Flächeninhalt? Begründe.`, tipp: `Probiere a = 3 cm, b = 2 cm.`, a: "" },
+      { q: `<b>Fehler finden</b>: Ein Rechteck ist 3 m lang und 40 cm breit. Tom rechnet 3 · 40 = 120 m². Was stimmt nicht?`, tipp: `Stehen beide Maße in derselben Einheit?`, a: "" },
+      { q: `Ein Rechteck hat u = 20 cm und A = 24 cm². <b>Finde</b> die ganzzahligen Seiten.`, tipp: `a + b = 10. Probiere Paare.`, wortHilfe: "ganzzahlig = ohne Komma", a: "" },
+      { q: `Du verdoppelst beide Seiten eines Rechtecks. Wie ändern sich Umfang und Flächeninhalt? <b>Begründe</b>.`, tipp: `Probiere a = 3 cm, b = 2 cm.`, a: "" },
     ],
   },
   knobel: { q: `Ein Rechteck hat den Umfang 36 cm. Die Seiten sind ganze Zahlen in cm. Welches Rechteck hat den größten Flächeninhalt?`,
     tipp: `Es gilt a + b = 18. Probiere Paare.`,
     steps: [],
     a: "" },
-  heft: { title: `Rechteck: Umfang und Flächeninhalt`,
+  heft: { auftrag: "👤 Allein · 📐 Zeichnen · 📒 Heft · ⏱ 8 Min", title: `Rechteck: Umfang und Flächeninhalt`,
     text: `<p>Rechteck mit <span class="mk">Länge a</span> und <span class="mk">Breite b</span>:</p><p><b>u = 2 · a + 2 · b</b> &nbsp; <b>A = a · b</b></p><p>Quadrat: a = b. Beide Maße in <b>derselben Einheit</b>.</p><p>Flächeneinheiten: mm², cm², dm², m², a, ha, km². Umrechnungszahl <span class="mk">100</span>.</p>`,
     svg: svgW("0 0 300 150", `<rect x="40" y="30" width="170" height="90" fill="#dbeafe" stroke="${INK}" stroke-width="3"/><text x="118" y="22" fill="${BLU}">a</text><text x="220" y="80" fill="${RED}">b</text><text x="95" y="82" fill="${INK}">A = a · b</text>`),
-    tip: `Fläche in cm², Umfang in cm: die Einheit verrät, was du berechnest.` },
+    tip: `Fläche in cm², Umfang in cm.<br>Die Einheit zeigt, was du berechnest.` },
   fehler: [
-    { title: `Umfang und Fläche verwechselt`, problem: `a = 6 cm, b = 4 cm. Der Umfang: u = 6 · 4 = 24 cm.`, merke: `Der Umfang ist die Länge der Randlinie (u = 2 · a + 2 · b), a · b ist der Flächeninhalt.` },
+    { title: `Umfang und Fläche verwechselt`, problem: `a = 6 cm, b = 4 cm. Der Umfang: u = 6 · 4 = 24 cm.`, merke: `Der Umfang ist die Länge der Randlinie.<br>u = 2 · a + 2 · b.<br>a · b ist der Flächeninhalt.` },
     { title: `Verschiedene Einheiten`, problem: `a = 2 m, b = 50 cm. A = 2 · 50 = 100 m².`, merke: `Erst beide Maße in dieselbe Einheit umrechnen, dann multiplizieren.`,
       zeige: ZG([`#fl-type [data-v="rect"]`], { "#fl-given": "ab", "#fl-in1": 2, "#fl-in2": 0.5, "#fl-unit": "m" }) },
     { title: `Falsche Umrechnungszahl`, problem: `3 m² = 30 dm², weil 1 m = 10 dm.`, merke: `Bei Flächen ist die Umrechnungszahl 100 (nicht 10): 3 m² = 300 dm².` },
@@ -1456,53 +1456,53 @@ LERN["zahlenstrahl"] = { kl: {
 
 6: {
   plenum: [
-    { typ: "Bruch am Zahlenstrahl", q: "Welche Bruchzahl zeigt der Pfeil?", fig: zsSvg(0, 2, 0.1, 1, [{ v: 0.7, txt: "?" }]),
+    { typ: "Bruch am Zahlenstrahl", starter: "Ein Abschnitt ist ___ groß.", q: "Welche Bruchzahl zeigt der Pfeil?", fig: zsSvg(0, 2, 0.1, 1, [{ v: 0.7, txt: "?" }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 0.7 }) },
-    { typ: "Dieselbe Stelle", q: `Zeige: ${fr(1, 2)} und ${fr(2, 4)} sind dieselbe Bruchzahl.`, fig: zsSvg(0, 1, 0.25, 1, [{ v: 0.5, txt: "?" }]),
+    { typ: "Dieselbe Stelle", starter: "Beide Markierungen liegen ___.", q: `<b>Zeige</b>: ${fr(1, 2)} und ${fr(2, 4)} sind dieselbe Bruchzahl.`, fig: zsSvg(0, 1, 0.25, 1, [{ v: 0.5, txt: "?" }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 0.5 }) },
-    { typ: "Gemischte Zahl", q: "Lies die Markierung ab. Schreibe als gemischte Zahl und als unechten Bruch.", fig: zsSvg(0, 2, 0.5, 1, [{ v: 1.5, txt: "?" }]),
+    { typ: "Gemischte Zahl", starter: "Rechts von der 1 sind es ___.", q: "<b>Lies</b> die Markierung ab. <b>Schreibe</b> als gemischte Zahl und als unechten Bruch.", fig: zsSvg(0, 2, 0.5, 1, [{ v: 1.5, txt: "?" }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 1.5 }) },
-    { typ: "Dezimalbruch", q: `Schreibe ${fr(3, 10)} und ${fr(25, 100)} als Dezimalbruch.`,
+    { typ: "Dezimalbruch", starter: "Nach dem Komma stehen zuerst die ___.", q: `<b>Schreibe</b> ${fr(3, 10)} und ${fr(25, 100)} als Dezimalbruch.`,
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 1, "#z-mark": 0.3 }) },
-    { typ: "Vergleichen", q: `Was ist größer: ${fr(3, 5)} oder 0,7?`, fig: zsSvg(0, 1, 0.1, 1, [{ v: 0.7, txt: "0,7", col: BLU }]),
+    { typ: "Vergleichen", starter: "___ liegt weiter rechts, also ___.", q: `Was ist größer: ${fr(3, 5)} oder 0,7?`, fig: zsSvg(0, 1, 0.1, 1, [{ v: 0.7, txt: "0,7", col: BLU }]),
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 1, "#z-mark": 0.6 }) },
-    { typ: "Ordnen", q: `Ordne der Größe nach: ${fr(3, 4)}; 0,5; 1 ${fr(1, 4)}; ${fr(7, 10)}.`,
+    { typ: "Ordnen", starter: "Zuerst schreibe ich alle als ___.", q: `<b>Ordne</b> der Größe nach: ${fr(3, 4)}; 0,5; 1 ${fr(1, 4)}; ${fr(7, 10)}.`,
       steps: [],
       a: "", zeige: ZG(["#z-snap [data-v='0.1']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 0.75 }) }
   ],
   aufgaben: {
     leicht: [
-      { q: "Lies die Markierung ab. Schreibe als gemischte Zahl und als unechten Bruch.", fig: zsSvg(0, 2, 0.5, 1, [{ v: 1.5, txt: "?" }]), tipp: "Wie viele Halbe liegen links von der Markierung?", a: "" },
-      { q: `Schreibe als Dezimalbruch: ${fr(3, 10)}, ${fr(7, 100)}, ${fr(1, 2)}.`, tipp: `${fr(1, 2)} = ${fr(5, 10)}.`, a: "" },
-      { q: `Nenne zwei Brüche, die an derselben Stelle liegen wie ${fr(2, 4)}.`, tipp: "Teile die Einheit feiner: in 8 oder 10 Teile.", a: "" }
+      { q: "<b>Lies</b> die Markierung ab. <b>Schreibe</b> als gemischte Zahl und als unechten Bruch.", fig: zsSvg(0, 2, 0.5, 1, [{ v: 1.5, txt: "?" }]), tipp: "Wie viele Halbe liegen links von der Markierung?", wortHilfe: "unecht = Zähler größer als Nenner", a: "" },
+      { q: `<b>Schreibe</b> als Dezimalbruch: ${fr(3, 10)}, ${fr(7, 100)}, ${fr(1, 2)}.`, tipp: `${fr(1, 2)} = ${fr(5, 10)}.`, wortHilfe: "Dezimalbruch = Zahl mit Komma", a: "" },
+      { q: `<b>Nenne</b> zwei Brüche, die an derselben Stelle liegen wie ${fr(2, 4)}.`, tipp: "Teile die Einheit feiner: in 8 oder 10 Teile.", a: "" }
     ],
     mittel: [
-      { q: "Die Einheit ist in 5 Teile geteilt. Lies die Markierung als Bruch und als Dezimalbruch ab.", fig: zsSvg(0, 1, 0.2, 1, [{ v: 0.6, txt: "?" }]), tipp: "Schreibe den Bruch als Zehntel.", a: "" },
-      { q: `Ordne der Größe nach: 0,4; ${fr(1, 4)}; ${fr(3, 10)}; ${fr(1, 2)}.`, tipp: "Schreibe alle als Dezimalbruch.", a: "" },
-      { q: `Zwischen welchen ganzen Zahlen liegt ${fr(7, 4)}? Schreibe auch ${fr(11, 3)} als gemischte Zahl.`, tipp: "Wie oft passt der Nenner in den Zähler?", a: "" }
+      { q: "Die Einheit ist in 5 Teile geteilt. <b>Lies</b> die Markierung als Bruch und als Dezimalbruch ab.", fig: zsSvg(0, 1, 0.2, 1, [{ v: 0.6, txt: "?" }]), tipp: "Schreibe den Bruch als Zehntel.", wortHilfe: "Einheit = Strecke von 0 bis 1", a: "" },
+      { q: `<b>Ordne</b> der Größe nach: 0,4; ${fr(1, 4)}; ${fr(3, 10)}; ${fr(1, 2)}.`, tipp: "Schreibe alle als Dezimalbruch.", a: "" },
+      { q: `Zwischen welchen ganzen Zahlen liegt ${fr(7, 4)}? <b>Schreibe</b> auch ${fr(11, 3)} als gemischte Zahl.`, tipp: "Wie oft passt der Nenner in den Zähler?", wortHilfe: "ganze Zahlen hier: 0, 1, 2, …", a: "" }
     ],
     schwer: [
-      { q: "Max sagt: „0,5 ist kleiner als 0,25, weil 5 &lt; 25.“ Finde den Fehler.", tipp: "Schreibe beide als Hundertstel.", a: "" },
-      { q: "Nenne drei Zahlen zwischen 0,3 und 0,4.", tipp: "Teile den Abschnitt in Hundertstel.", a: "" },
-      { q: "Lies A und B als Bruchzahl ab. Wie viele Zehntel liegen zwischen A und B?", fig: zsSvg(0, 2, 0.1, 1, [{ v: 0.8, txt: "A" }, { v: 1.1, txt: "B", col: BLU }]), tipp: "Schreibe beide Zahlen als Zehntel.", a: "" }
+      { q: "Max sagt: „0,5 ist kleiner als 0,25, weil 5 &lt; 25.“ <b>Finde</b> den Fehler.", tipp: "Schreibe beide als Hundertstel.", a: "" },
+      { q: "<b>Nenne</b> drei Zahlen zwischen 0,3 und 0,4.", tipp: "Teile den Abschnitt in Hundertstel.", a: "" },
+      { q: "<b>Lies</b> A und B als Bruchzahl ab. Wie viele Zehntel liegen zwischen A und B?", fig: zsSvg(0, 2, 0.1, 1, [{ v: 0.8, txt: "A" }, { v: 1.1, txt: "B", col: BLU }]), tipp: "Schreibe beide Zahlen als Zehntel.", a: "" }
     ]
   },
   knobel: { q: `Ein Bruch mit Nenner 20 liegt zwischen 0,3 und 0,5! Er steht an derselben Stelle wie ein Zehntelbruch. Welcher?`, tipp: `Ein Zwanzigstel ist ${fr(5, 100)} = 0,05.`,
     steps: [],
     a: "" },
-  heft: { title: "Brüche am Zahlenstrahl",
+  heft: { auftrag: "👤 Allein · 📐 Zeichnen · 📒 Heft · ⏱ 8 Min", title: "Brüche am Zahlenstrahl",
     text: `<p>Der Nenner teilt die Einheit (0 bis 1) in gleich große Teile.</p><p>An derselben Stelle liegt dieselbe <span class="mk">Bruchzahl</span>: ${fr(1, 2)} = ${fr(2, 4)}.</p><p>Gemischte Zahl: 1 ${fr(1, 2)} = ${fr(3, 2)} (<span class="mk">unechter Bruch</span>). Dezimalbruch: ${fr(3, 10)} = 0,3.</p>`,
     svg: zsSvg(0, 2, 0.25, 1, [{ v: 0.5, txt: "1/2 = 2/4" }, { v: 1.5, txt: "1 1/2", col: BLU }]),
     tip: "Zum Vergleichen: beide Zahlen als Dezimalbruch schreiben." },
   fehler: [
     { title: "Stellen nicht beachtet", problem: "0,5 &lt; 0,25, weil 5 &lt; 25.", merke: "Vergleiche Stelle für Stelle von links: 0,5 = 0,50 &gt; 0,25." },
     { title: "Großer Nenner, großer Bruch", problem: `${fr(1, 8)} &gt; ${fr(1, 4)}, weil 8 &gt; 4.`, merke: "Je mehr Teile, desto kleiner ist jedes Teil: 1/8 &lt; 1/4." },
-    { title: "Ganze vergessen", problem: "Die Markierung bei 1,5 wird als 1/2 gelesen.", merke: "Hinter der 1 gehört die Ganze dazu: 1 1/2.", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 1.5 }) },
+    { title: "Ganze vergessen", problem: "Tim liest die Markierung bei 1,5 als 1/2.", merke: "Hinter der 1 gehört die Ganze dazu: 1 1/2.", zeige: ZG(["#z-snap [data-v='0.5']"], { "#z-min": 0, "#z-max": 2, "#z-mark": 1.5 }) },
     { title: "Hundertstel falsch geschrieben", problem: `${fr(3, 100)} = 0,3`, merke: "Hundertstel stehen an der zweiten Stelle: 3/100 = 0,03." },
     { title: "Striche statt Abschnitte", problem: "Zwischen 0 und 1 stehen 4 Striche, also ist der Nenner 4.", merke: "Der Nenner ist die Zahl der Abschnitte. 4 Striche ergeben 5 Abschnitte: Fünftel." }
   ]
